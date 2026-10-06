@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="description"
+            content="EpicWorldModel: Exploration-driven Planning with Latent World Models">
+    <meta name="keywords" content="EpicWorldModel, World Models, JEPA, Flow Matching, Planning, Exploration, Robotics, NeurIPS">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EpicWorldModel: Exploration-driven Planning with Latent World Models</title>
+    <link rel="icon" type="image/png" href="https://light.princeton.edu/wp-content/uploads/2023/05/pci-only-seal-dark.png">
+    <link rel="shortcut icon" type="image/png" href="https://light.princeton.edu/wp-content/uploads/2023/05/pci-only-seal-dark.png">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="EpicWorldModel: Exploration-driven Planning with Latent World Models">
+    <meta property="og:description" content="A stochastic JEPA world model whose flow predictive variance guides exploration when the goal is out of sight. NeurIPS 2026.">
+    <meta property="og:image" content="assets/images/teaser.webp">
+
+    <link rel="preload" href="static/css/styles.css" as="style">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+
+    <link rel="stylesheet" href="static/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet"
+            href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <link rel="stylesheet" href="static/css/styles.css">
+
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+</head>
+<body>
+
+    <!-- Sticky Navigation -->
+    <nav class="sticky-nav" id="sticky-nav">
+        <div class="sticky-nav-inner">
+            <a href="#summary" class="sticky-nav-link">Summary</a>
+            <a href="#method" class="sticky-nav-link">Method</a>
+            <a href="#theory" class="sticky-nav-link">Theory</a>
+            <a href="#results" class="sticky-nav-link">Results</a>
+            <a href="#robocasa" class="sticky-nav-link">RoboCasa</a>
+            <a href="#analysis" class="sticky-nav-link">Analysis</a>
+            <a href="#bibtex" class="sticky-nav-link">BibTeX</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-body">
+            <div class="container is-max-desktop">
+                <div class="columns is-centered">
+                    <div class="column has-text-centered">
+                        <h1 class="title is-1 publication-title">EpicWorldModel: Exploration-driven Planning with Latent World Models</h1>
+                        <p class="is-size-4" style="margin-bottom: 20px; font-weight: 700; text-align: center;">NeurIPS 2026</p>
+                        <div class="is-size-5 publication-authors">
+                            <!-- TODO: add personal page for Bowen Feng -->
+                            <span class="author-block"><a>Bowen Feng</a><sup>1*</sup>,</span>
+                            <span class="author-block"><a href="https://ostjul.com">Julian Ost</a><sup>1*</sup>,</span>
+                            <span class="author-block"><a href="https://may0mei.github.io/">May Mei</a><sup>1</sup>,</span>
+                            <span class="author-block"><a href="https://irom-lab.princeton.edu/majumdar/">Anirudha Majumdar</a><sup>1</sup>,</span>
+                            <span class="author-block"><a href="https://www.cs.princeton.edu/~fheide/">Felix Heide</a><sup>1,2</sup></span>
+                        </div>
+                        <div class="is-size-5 publication-authors">
+                            <span class="author-block"><sup>1</sup>Princeton University,</span>
+                            <span class="author-block"><sup>2</sup>Torc Robotics</span>
+                        </div>
+                        <div class="is-size-6 publication-authors" style="margin-top: 10px;">
+                            <span class="author-block">*Equal Contribution</span>
+                        </div>
+                        <div class="column has-text-centered">
+                            <div class="publication-links">
+                                <!-- PDF Link. -->
+                                <span class="link-block">
+                                <a href="assets/pdf/EpicWorldModel.pdf"
+                                    class="external-link button is-normal is-rounded is-dark">
+                                    <span class="icon">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </span>
+                                    <span>Paper</span>
+                                </a>
+                                </span>
+                                <!-- arXiv Link. TODO: add arXiv URL -->
+                                <span class="link-block">
+                                <a href="#"
+                                    class="external-link button is-normal is-rounded is-dark">
+                                    <span class="icon">
+                                        <i class="ai ai-arxiv"></i>
+                                    </span>
+                                    <span>arXiv</span>
+                                </a>
+                                </span>
+                                <!-- Code Link. TODO: add code URL -->
+                                <span class="link-block">
+                                <a href="#"
+                                    class="external-link button is-normal is-rounded is-dark">
+                                    <span class="icon">
+                                        <i class="fab fa-github"></i>
+                                    </span>
+                                    <span>Code</span>
+                                    </a>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Teaser -->
+    <section class="section" style="padding-top: 1rem; padding-bottom: 1rem;">
+        <div class="container is-max-desktop">
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <div class="teaser-figure">
+                        <img src="assets/images/teaser.webp" alt="EpicWorldModel overview: training a stochastic predictor, inference with uncertainty, and execution in a RoboCasa kitchen" class="teaser-image">
+                    </div>
+                    <div class="content has-text-justified">
+                        <p>A robot is asked to navigate to a fridge that is initially outside its field of view. A deterministic world model memorizes the location of the fridge from training data and hallucinates it at inference, even when the true location differs. EpicWorldModel instead maintains a distribution over plausible futures. Where these futures disagree, the uncertainty is high and the planner explores. Once the goal is in view, the futures agree and the planner commits to reaching it.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--/ Teaser -->
+
+    <section class="section">
+        <div class="container is-max-desktop">
+            <!-- Abstract. -->
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3" id="summary">Summary</h2>
+                    <div class="content has-text-justified">
+                    <p>Latent world models based on Joint-Embedding Predictive Architecture (JEPA) are deterministic by design. While successful in fully observable scenarios, this paradigm breaks down when past observations and actions lead to multiple plausible futures, e.g., due to occlusion. We introduce <i>EpicWorldModel</i>, a framework to train stochastic JEPAs for environments and tasks with inherent uncertainty under partial observability. We jointly train the EpicWorldModel predictor with its latent representation space to directly predict multiple potential future states using a flow-matching objective, when the goal-relevant scene content is absent from the conditioning history. We show that flow predictive variance, motivated by its relation to an upper bound on predictive entropy, serves as a useful exploration guidance for planning. By incorporating this uncertainty signal into Cross-Entropy Method (CEM)-based planning, our approach balances goal-reaching with exploration of uncertain regions where occluded goals are most likely to be located. We demonstrate the effectiveness of EpicWorldModel through a series of latent planning experiments with the best or on-par performance across tasks, showing up to 22% empirical improvement in success rate over LeWorldModel.</p>
+                    </div>
+                </div>
+            </div>
+            <!--/ Abstract. -->
+
+            <!-- Method Overview -->
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3" id="method">Exploration-driven Planning with a Stochastic JEPA</h2>
+                    <div class="content has-text-justified method-description">
+                        <p>Standard JEPA world models regress a single future embedding. Under partial observability, however, the observation history does not determine the future uniquely. EpicWorldModel replaces the deterministic predictor with a conditional flow-matching model that transports Gaussian noise to future latent states, conditioned on the latent history and a candidate action chunk. An average-velocity (iMeanFlow) objective lets us sample a future in one to two function evaluations. Encoder and predictor are trained jointly, and SIGReg regularizes the latent space toward an isotropic Gaussian \(\mathcal N(0, I_d)\), which matches the source distribution of the flow.</p>
+                        <p>At planning time, we sample \(N\) futures for every candidate action chunk and measure their disagreement \(\mathcal U\). The Cross-Entropy Method then trades off reaching the goal embedding \(\mathbf z_g\) against exploring where the predicted futures disagree:</p>
+                        \[\mathbf c_t^\star=\arg\min_{\mathbf c_t}\;\sum_{i}^{N}\big\|\hat{\mathbf z}_{t+K}[i]-\mathbf z_g\big\|^2\;-\;\beta\,\mathcal U(\mathbf c_t).\]
+                    </div>
+                    <div class="method-figure">
+                        <img src="assets/images/concept.webp" alt="Training and inference of the stochastic predictor in a toy example: a robot imagines several futures for each action" class="method-image" loading="lazy">
+                    </div>
+                </div>
+            </div>
+            <!--/ Method Overview -->
+
+            <!-- Theory -->
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3" id="theory">Why Flow Variance Guides Exploration</h2>
+                    <div class="content has-text-justified">
+                        <p>The Gaussian latent geometry induced by SIGReg gives the flow-matching objective two useful properties. Proofs are in the appendix of the paper and can be expanded below.</p>
+                        <p><b>Proposition 1 (Data-independent gradient noise).</b> Given an isotropic Gaussian latent space \(\mathbb P_{\mathbf Z_t}=\mathcal N(0,I_d)\), for every flow step \(\tau\in[0,1]\) the excess variance of the conditional velocity target is</p>
+                        \[\mathrm{Var}\big(v_{\mathrm{tgt},\tau}\mid\mathbf z^{(\tau)}\big)=\frac{1}{(1-\tau)^2+\tau^2}\,I_d .\]
+                        <p>Gradient variance is therefore bounded and independent of the data, and it does not grow as the representation becomes more expressive or the conditioning more complex. For a general latent variance \(\sigma^2\), the same derivation gives \(\sigma^2/((1-\tau)^2+\tau^2\sigma^2)\), which peaks at \(1+\sigma^2\). Drag the slider to see how the noise would grow without SIGReg, which pins \(\sigma^2\approx1\) (gray curve).</p>
+                    </div>
+                    <div class="figure-box variance-box">
+                        <div id="variance-plot" aria-label="Plot of conditional target variance over flow step tau"></div>
+                        <div class="variance-controls">
+                            <label for="sigma-slider">\(\sigma^2 =\) <span id="sigma-val">1.00</span></label>
+                            <input type="range" id="sigma-slider" min="-1" max="1" step="0.01" value="0">
+                            <span class="variance-peak">max variance \(1+\sigma^2 =\) <span id="peak-val">2.00</span></span>
+                        </div>
+                    </div>
+                    <div class="content has-text-justified">
+                        <details class="proof">
+                            <summary>Proof of Proposition 1</summary>
+                            <p>By the law of total variance applied to the conditional velocity target \(v_\text{tgt}=\mathbf z^{(1)}-\mathbf z^{(0)}\),</p>
+                            \[\mathrm{Var}(v_\text{tgt})=\mathbb E_{\mathbf z^{(\tau)}}\big[\mathrm{Var}(v_\text{tgt}\mid\mathbf z^{(\tau)})\big]+\mathrm{Var}\big(\mathbb E[v_\text{tgt}\mid\mathbf z^{(\tau)}]\big).\]
+                            <p>By independence of \(\mathbf z^{(0)}\sim\mathcal N(0,I_d)\) and \(\mathbf z^{(1)}\), with \(\sigma^2\) denoting the variance of the SIGReg-induced latent space, \(\mathrm{Var}(v_\text{tgt})=(\sigma^2+1)I_d\). Since \(\mathbf z^{(\tau)}=(1-\tau)\mathbf z^{(0)}+\tau\mathbf z^{(1)}\),</p>
+                            \[\mathrm{Cov}\big(\mathbf z^{(1)}-\mathbf z^{(0)},\mathbf z^{(\tau)}\big)=(\tau\sigma^2-(1-\tau))I_d,\qquad \mathrm{Var}(\mathbf z^{(\tau)})=\big[(1-\tau)^2+\tau^2\sigma^2\big]I_d .\]
+                            <p>The marginal vector field is the linear conditional expectation</p>
+                            \[v_\text{tgt}(\mathbf z^{(\tau)})=\frac{\tau\sigma^2-(1-\tau)}{(1-\tau)^2+\tau^2\sigma^2}\,\mathbf z^{(\tau)},\qquad \mathrm{Var}\big(v_\text{tgt}(\mathbf z^{(\tau)})\big)=\frac{(\tau\sigma^2-(1-\tau))^2}{(1-\tau)^2+\tau^2\sigma^2}I_d .\]
+                            <p>Subtracting,</p>
+                            \[\mathbb E_{\mathbf z^{(\tau)}}\big[\mathrm{Var}(v_\text{tgt}\mid\mathbf z^{(\tau)})\big]=(\sigma^2+1)I_d-\frac{(\tau\sigma^2-(1-\tau))^2}{(1-\tau)^2+\tau^2\sigma^2}I_d=\frac{\sigma^2}{(1-\tau)^2+\tau^2\sigma^2}I_d .\]
+                            <p>Because \((\mathbf z^{(0)},\mathbf z^{(1)},\mathbf z^{(\tau)})\) is jointly Gaussian, conditional variances are homoscedastic, so the identity holds for every \(\mathbf z^{(\tau)}\). Under SIGReg, \(\sigma^2\approx1\), which yields the result. \(\blacksquare\)</p>
+                        </details>
+                        <p>In practice, the losses of EpicWorldModel converge smoothly with little per-step variance, as Proposition 1 predicts:</p>
+                    </div>
+                    <div class="results-figure">
+                        <img src="assets/images/loss_curves.webp" alt="Loss curves of iMF, SIGReg and total loss on Visual PointMaze" class="results-image" loading="lazy">
+                    </div>
+                    <div class="content has-text-justified" style="margin-top: 1.5rem;">
+                        <p><b>Proposition 2 (Uncertainty as a conditional entropy upper bound).</b> Sampling \(N\) noise seeds and running the predictor yields an ensemble \(\{\hat{\mathbf z}^{(1)}[i]\}_{i=1}^N\) with disagreement \(\mathcal U=\frac1d\sum_{j}\widehat{\mathrm{Var}}_i(\hat{\mathbf z}^{(1)}_j[i])\). For a well-trained predictor, \(\mathbb E[\mathcal U]=\mathrm{tr}(\Sigma_{\mathbf c_t})/d\), and by the maximum entropy theorem</p>
+                        \[H\big(\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big)\le\frac d2\log\!\big(2\pi e\cdot\mathcal U\big).\]
+                        <p>Because the latent space is \(\mathcal N(0,I_d)\), \(\mathcal U\in[0,1]\) has an absolute scale: \(\mathcal U\approx0\) indicates a confident prediction, \(\mathcal U\approx1\) a prediction as diffuse as the prior. The bound is tight only for isotropic covariances, so we use \(\mathcal U\) as a practical exploration bonus rather than an entropy estimate.</p>
+                        <details class="proof">
+                            <summary>Proof of Proposition 2</summary>
+                            <p><i>(i) Unbiasedness.</i> For a well-trained \(\mathcal P_\varphi\), the ensemble members are i.i.d. draws from \(p(\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t)\), so the sample variance of dimension \(j\) is an unbiased estimator of \([\Sigma_{\mathbf c_t}]_{jj}\). Averaging over dimensions gives \(\mathbb E[\mathcal U]=\mathrm{tr}(\Sigma_{\mathbf c_t})/d\).</p>
+                            <p><i>(ii) Entropy upper bound.</i> For a given covariance, the Gaussian maximizes differential entropy, so \(H(\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t)\le\tfrac12\log\big((2\pi e)^d|\Sigma_{\mathbf c_t}|\big)\). Applying Jensen's inequality to the eigenvalues \(\lambda_j\) of \(\Sigma_{\mathbf c_t}\),</p>
+                            \[\frac1d\log|\Sigma_{\mathbf c_t}|=\frac1d\sum_{j=1}^d\log\lambda_j\le\log\Big(\frac1d\sum_{j=1}^d\lambda_j\Big)=\log\mathcal U,\]
+                            <p>with equality iff \(\Sigma_{\mathbf c_t}\propto I_d\). Hence \(|\Sigma_{\mathbf c_t}|\le\mathcal U^d\) and \(H(\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t)\le\tfrac d2\log(2\pi e\cdot\mathcal U)\).</p>
+                            <p><i>(iii) Bounded scale.</i> By the law of total variance, \(\mathrm{Cov}(\mathbf z^{(1)})=\mathbb E[\Sigma_{\mathbf c_t}]+\mathrm{Cov}(\mathbb E[\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t])\). With an isotropic Gaussian latent space, \(\mathbb E[\mathrm{tr}(\Sigma_{\mathbf c_t})]\le\mathrm{tr}(\mathrm{Cov}(\mathbf z^{(1)}))\approx d\), so \(\mathbb E[\mathcal U]\lesssim1\), with equality when the conditioning is uninformative. \(\blacksquare\)</p>
+                        </details>
+                        <p><b>Connection to expected information gain.</b> Treating each noise sample \(\mathbf z^{(0)}\) as a "seed" of the world, the expected information gain of an action chunk is the mutual information between seed and future. Since the flow ODE is deterministic given its seed, the per-seed entropy vanishes and</p>
+                        \[\mathrm{EIG}(\mathbf c_t)=I\big(\mathbf z^{(0)};\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big)=H\big[\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big]\;\lesssim\;\frac d2\log\!\big(2\pi e\cdot\mathcal U\big).\]
+                        <p>Maximizing \(\mathcal U\) therefore approximately maximizes an upper bound on the expected information gain.</p>
+                    </div>
+                </div>
+            </div>
+            <!--/ Theory -->
+
+            <!-- Benchmark Results -->
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3" id="results">Planning Under Partial Observability</h2>
+                    <div class="content has-text-justified">
+                        <p>We evaluate EpicWorldModel on five partially observable tasks with restricted fields of view: Visual PointMaze Giant, Visual AntMaze Giant and Visual Scene from OGBench, Car Racing from Gymnasium, and LabMaze from DMLab. We compare against goal-conditioned RL (GCIQL, GCIVL) and latent world models (PLDM, DINO-WM, LeWorldModel). <b>EpicWM (FM)</b> and <b>EpicWM (iMF)</b> denote EpicWorldModel trained with the flow matching and iMeanFlow objectives.</p>
+                    </div>
+                    <div class="mesh-scene-tabs" id="env-tabs"></div>
+                    <div class="figure-box bench-box">
+                        <div class="columns is-vcentered is-variable is-4">
+                            <div class="column is-5">
+                                <img id="env-image" class="env-image" src="assets/images/env_pointmaze.webp" alt="Start and goal observation">
+                                <div class="env-labels"><span>Start</span><span>Goal</span></div>
+                                <div class="buttons has-addons is-centered horizon-toggle" id="horizon-toggle">
+                                    <button class="button is-small is-rounded is-dark" data-h="default" type="button">Default horizon</button>
+                                    <button class="button is-small is-rounded" data-h="long" type="button">Long horizon</button>
+                                </div>
+                            </div>
+                            <div class="column is-7">
+                                <div id="bench-chart" class="bench-chart"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="content has-text-justified">
+                        <p>Success rates in % (<span class="legend-ours">orange</span>: EpicWorldModel, <span class="legend-base">blue</span>: baselines). On Visual PointMaze Giant, EpicWorldModel improves success by about 22 points over LeWorldModel, and on Car Racing it nearly doubles LeWorldModel's success rate. On tasks with high-dimensional action spaces (AntMaze, Visual Scene) it performs on par with the baselines, suggesting that stochastic latent prediction helps most in partially observable tasks with relatively low-dimensional actions.</p>
+                    </div>
+                </div>
+            </div>
+            <!--/ Benchmark Results -->
+
+            <!-- RoboCasa -->
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3" id="robocasa">Finding the Fridge in RoboCasa</h2>
+                    <div class="content has-text-justified">
+                        <p>In RoboCasa NavigateKitchen, a mobile manipulator is asked to <i>"navigate to the fridge"</i> in unseen kitchen layouts. In the episodes below, the fridge starts outside the field of view or occluded by cabinets and counters. Guided by the uncertainty \(\mathcal U\), the robot first turns and moves toward unobserved regions of the kitchen, then commits to the goal once the fridge becomes visible.</p>
+                    </div>
+
+                    <!--
+                        Rollout videos: once available, drop them into assets/video/ and replace the
+                        results-figure below with this block (one or two videos side by side):
+
+                        <div class="rollout-videos">
+                            <div class="rollout-video">
+                                <video autoplay muted loop playsinline preload="metadata">
+                                    <source src="assets/video/robocasa_rollout_1.mp4" type="video/mp4">
+                                </video>
+                                <span class="scene-carousel-label">Scene 1</span>
+                            </div>
+                            <div class="rollout-video">
+                                <video autoplay muted loop playsinline preload="metadata">
+                                    <source src="assets/video/robocasa_rollout_2.mp4" type="video/mp4">
+                                </video>
+                                <span class="scene-carousel-label">Scene 2</span>
+                            </div>
+                        </div>
+                    -->
+                    <div class="results-figure">
+                        <img src="assets/images/robocasa_rollouts.webp" alt="Four RoboCasa rollouts of EpicWorldModel: the robot explores before the fridge becomes visible" class="results-image" loading="lazy">
+                    </div>
+
+                    <div class="content has-text-justified" style="margin-top: 1.5rem;">
+                        <p>We further control the level of uncertainty. First, we vary the robot's starting distance to the fridge, which correlates with initial goal visibility. With the same planning budget, the stochastic predictor alone (\(\beta=0\)) already outperforms deterministic LeWorldModel, and giving LeWorldModel 3&times; more planning candidates helps at short range but not at larger distances. The exploration bonus helps most where the goal cost is least informative.</p>
+                    </div>
+                    <div class="figure-box"><div class="line-chart" id="chart-difficulty"></div></div>
+                    <div class="table-scroll">
+                        <table class="paper-table" id="difficulty-table">
+                            <thead>
+                                <tr>
+                                    <th>Start distance</th>
+                                    <th>LeWM</th>
+                                    <th>LeWM 3&times;</th>
+                                    <th class="ours">EpicWM (iMF)<br>\(\beta=0\)</th>
+                                    <th class="ours">EpicWM (iMF)<br>\(\beta=0.1\)</th>
+                                    <th class="ours">EpicWM (FM)<br>\(\beta=0.1\)</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <div class="content has-text-justified" style="margin-top: 1.5rem;">
+                        <p>Second, we directly measure how much of the fridge is visible in the robot's first observation, by sampling about 200 points on the fridge geometry and checking whether each lies inside the camera frustum and is not occluded. When the goal is initially mostly hidden, exploration turns 1 of 6 successes into 5 of 6. When the goal is fully visible, the bonus is unnecessary. In the table below, each dot is one episode (filled: success).</p>
+                    </div>
+                    <div class="figure-box"><div class="line-chart" id="chart-visibility"></div></div>
+                    <div class="table-scroll">
+                        <table class="paper-table dot-table" id="visibility-table">
+                            <thead>
+                                <tr>
+                                    <th>Initial visibility</th>
+                                    <th>LeWM</th>
+                                    <th class="ours">EpicWM (iMF)<br>\(\beta=0\)</th>
+                                    <th class="ours">EpicWM (iMF)<br>\(\beta=0.1\)</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!--/ RoboCasa -->
+
+            <!-- Latent analysis -->
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3" id="analysis">Uncertainty Contracts as the Goal Is Found</h2>
+                    <div class="content has-text-justified">
+                        <p>We project the latent predictions of a single Visual PointMaze rollout into a shared PCA space. At the first planning step, the agent is far from the goal and the elite predictions form a broad cloud. After one 25-step plan, the agent is close to the goal and the cloud contracts sharply, with the \(1\sigma\) ellipse area shrinking from 60.99 to 11.86. The mean of the elite predictions points toward the goal. Across 50 scenarios, the latent distance to the goal drops from 17.4 to 10.4 after the first plan, and the closest of the sampled futures lies at a median distance of 3.5 from the ground truth, with a median cosine alignment of 0.88.</p>
+                    </div>
+                    <div class="results-figure">
+                        <img src="assets/images/latent_analysis.webp" alt="PCA of latent predictions at t=0 and t=25 showing the elite cloud contracting" class="results-image" loading="lazy">
+                    </div>
+                </div>
+            </div>
+            <!--/ Latent analysis -->
+
+            <!-- Ablations -->
+            <div class="columns is-centered has-text-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3" id="ablations">Ablations</h2>
+                    <div class="content has-text-justified">
+                        <p>Is the gain due to the exploration term, the stochastic predictor, or simply more compute? All results are on Visual PointMaze Giant unless noted otherwise.</p>
+                    </div>
+                    <div class="mesh-scene-tabs" data-tabgroup="ablation">
+                        <button class="mesh-scene-tab active" data-target="abl-beta0">Exploration Term</button>
+                        <button class="mesh-scene-tab" data-target="abl-compute">Compute-matched LeWM</button>
+                        <button class="mesh-scene-tab" data-target="abl-sweep">&beta; and NFE</button>
+                    </div>
+                    <div class="fig-panels" data-tabgroup="ablation">
+                        <div class="fig-panel active" id="abl-beta0">
+                            <div class="figure-box"><div class="line-chart" id="chart-beta0"></div></div>
+                            <div class="content has-text-justified">
+                                <p>Disabling the exploration term (\(\beta=0\)) costs 5&ndash;7 points of success at every NFE \(\geq 2\). The stochastic predictor explains part of the gain over LeWorldModel, and the exploration term explains the rest.</p>
+                            </div>
+                        </div>
+                        <div class="fig-panel" id="abl-compute">
+                            <div class="figure-box"><div class="line-chart" id="chart-compute"></div></div>
+                            <div class="content has-text-justified">
+                                <p>Giving deterministic LeWorldModel up to 20&times; more CEM candidates plateaus at 74.0% success, still about 10 points below EpicWorldModel at matched compute. On AntMaze, extra candidates do not help LeWorldModel (24.0&ndash;26.5%).</p>
+                            </div>
+                        </div>
+                        <div class="fig-panel" id="abl-sweep">
+                            <div class="figure-box">
+                                <div class="buttons has-addons is-centered sweep-toggle" id="sweep-toggle">
+                                    <button class="button is-small is-rounded is-dark" data-env="pointmaze" type="button">PointMaze Giant</button>
+                                    <button class="button is-small is-rounded" data-env="antmaze" type="button">AntMaze Giant</button>
+                                    <button class="button is-small is-rounded" data-env="visualscene" type="button">Visual Scene</button>
+                                </div>
+                                <div class="line-chart" id="chart-sweep"></div>
+                            </div>
+                            <div class="content has-text-justified">
+                                <p>Success over the disagreement weight \(\beta\) for different numbers of function evaluations (NFE). A moderate weight (\(\beta=0.4\)) with NFE = 2 is a good default, while tasks with high-dimensional actions favor single-step prediction.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--/ Ablations -->
+
+            <!-- BibTeX -->
+            <div class="columns is-centered">
+                <div class="column is-four-fifths">
+                    <h2 class="title is-3 has-text-centered" id="bibtex">BibTeX</h2>
+                    <pre><code>
+@inproceedings{feng2026epicworldmodel,
+    title     = {EpicWorldModel: Exploration-driven Planning with Latent World Models},
+    author    = {Feng, Bowen and Ost, Julian and Mei, May and Majumdar, Anirudha and Heide, Felix},
+    booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+    year      = {2026},
+}
+            </code></pre>
+                </div>
+            </div>
+            <!--/ BibTeX -->
+
+        </div>
+    </section>
+
+    <div class="chart-tooltip" id="chart-tooltip" role="status" aria-live="polite"></div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="columns is-centered">
+                <div class="column is-8">
+                    <div class="content">
+                        <p>This website is maintained by <a href="https://github.com/princeton-computational-imaging">princeton-computational-imaging</a>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="static/js/main.js"></script>
+</body>
+</html>
