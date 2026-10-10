@@ -299,7 +299,7 @@
             });
         });
 
-        // Preload thumbnails so switching tasks is instant.
+        // Preload posters so switching tasks is instant.
         ENVS.forEach(env => { const i = new Image(); i.src = 'assets/images/env_' + env.key + '.webp'; });
 
         const W = 540, rowH = 34, barH = 20, left = 112, right = 44, top = 8, axisH = 26;
@@ -310,8 +310,14 @@
             // Only methods with a result for this horizon (no long-horizon DINO-WM numbers).
             const methods = METHODS.filter(m => m.key in data);
 
-            img.src = 'assets/images/env_' + env.key + '.webp';
-            img.alt = env.name + ': start and goal observation';
+            // The preview is a successful EpicWM (FM) rollout next to its goal; reload only when the task changes.
+            if (img.dataset.env !== env.key) {
+                img.dataset.env = env.key;
+                img.poster = 'assets/images/env_' + env.key + '.webp';
+                img.src = 'assets/video/env_' + env.key + '.mp4';
+                img.setAttribute('aria-label', env.name + ': successful rollout and goal observation');
+                if (reduceMotion) img.pause(); else img.play().catch(() => {});
+            }
             toggle.hidden = !env.long;
             toggle.querySelectorAll('button').forEach(b => b.classList.toggle('is-dark', b.dataset.h === horizon));
 

@@ -218,8 +218,10 @@
                     <div class="figure-box bench-box">
                         <div class="columns is-vcentered is-variable is-4">
                             <div class="column is-5">
-                                <img id="env-image" class="env-image" src="assets/images/env_pointmaze.webp" alt="Start and goal observation">
-                                <div class="env-labels"><span>Start</span><span>Goal</span></div>
+                                <video id="env-image" class="env-image" muted autoplay loop playsinline preload="metadata" poster="assets/images/env_pointmaze.webp" aria-label="Successful rollout and goal observation">
+                                    <source src="assets/video/env_pointmaze.mp4" type="video/mp4">
+                                </video>
+                                <div class="env-labels"><span>Rollout</span><span>Goal</span></div>
                                 <div class="buttons has-addons is-centered horizon-toggle" id="horizon-toggle">
                                     <button class="button is-small is-rounded is-dark" data-h="default" type="button">Default horizon</button>
                                     <button class="button is-small is-rounded" data-h="long" type="button">Long horizon</button>
