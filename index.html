@@ -329,10 +329,16 @@
                 <div class="column is-four-fifths">
                     <h2 class="title is-3" id="analysis">Uncertainty Contracts as the Goal Is Found</h2>
                     <div class="content has-text-justified">
-                        <p>We project the latent predictions of a single Visual PointMaze rollout into a shared PCA space. At the first planning step, the agent is far from the goal and the elite predictions form a broad cloud. After one 25-step plan, the agent is close to the goal and the cloud contracts sharply, with the \(1\sigma\) ellipse area shrinking from 60.99 to 11.86. The mean of the elite predictions points toward the goal. Across 50 scenarios, the latent distance to the goal drops from 17.4 to 10.4 after the first plan, and the closest of the sampled futures lies at a median distance of 3.5 from the ground truth, with a median cosine alignment of 0.88.</p>
+                        <p>We project the latent predictions of two Visual PointMaze rollouts into a shared PCA space. At the first planning step, the agent is far from the goal and the elite predictions form a broad cloud with high disagreement. As the agent moves toward the goal over the following planning steps, the cloud contracts and the disagreement drops. Across 50 scenarios, the latent distance to the goal drops from 17.4 to 10.4 after the first plan, and the closest of the sampled futures lies at a median distance of 3.5 from the ground truth, with a median cosine alignment of 0.88.</p>
                     </div>
                     <div class="results-figure">
-                        <img src="assets/images/latent_analysis.webp" alt="PCA of latent predictions at t=0 and t=25 showing the elite cloud contracting" class="results-image" loading="lazy">
+                        <video id="analysis-video" class="results-image" controls muted loop playsinline preload="metadata" poster="assets/images/posters/uncertainty_ep47.webp" aria-label="Explainer of one Visual PointMaze rollout: latent PCA with the elite prediction cloud, agent view, goal image, top-down maze and disagreement over four planning steps">
+                            <source src="assets/video/uncertainty_ep47.mp4" type="video/mp4">
+                        </video>
+                        <div class="buttons has-addons is-centered analysis-toggle" id="analysis-toggle" style="margin-top: 1rem;">
+                            <button class="button is-small is-rounded is-dark" data-ep="ep47" type="button">Episode 1</button>
+                            <button class="button is-small is-rounded" data-ep="ep09" type="button">Episode 2</button>
+                        </div>
                     </div>
                 </div>
             </div>

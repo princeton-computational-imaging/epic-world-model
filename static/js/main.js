@@ -865,6 +865,35 @@
     }
 
     // ---------------------------------------------------------------------
+    // Uncertainty explainer video (two PointMaze episodes)
+    // ---------------------------------------------------------------------
+
+    function initAnalysisVideo() {
+        const video = document.getElementById('analysis-video');
+        const toggle = document.getElementById('analysis-toggle');
+        if (!video || !toggle) return;
+
+        toggle.querySelectorAll('button').forEach(b => {
+            b.addEventListener('click', () => {
+                const ep = b.dataset.ep;
+                toggle.querySelectorAll('button').forEach(t => t.classList.toggle('is-dark', t === b));
+                video.poster = 'assets/images/posters/uncertainty_' + ep + '.webp';
+                video.src = 'assets/video/uncertainty_' + ep + '.mp4';
+                if (!reduceMotion) video.play().catch(() => {});
+            });
+        });
+
+        // Play while on screen, pause when scrolled away.
+        if ('IntersectionObserver' in window && !reduceMotion) {
+            new IntersectionObserver(entries => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) video.play().catch(() => {}); else video.pause();
+                });
+            }, { threshold: 0.5 }).observe(video);
+        }
+    }
+
+    // ---------------------------------------------------------------------
     // RoboCasa video carousel (from the WorldFlow3D page)
     // ---------------------------------------------------------------------
 
@@ -937,6 +966,7 @@
     initBenchmark();
     initVariance();
     initSceneCarousel();
+    initAnalysisVideo();
     initRobocasaCharts();
     initDifficultyTable();
     initVisibilityTable();
