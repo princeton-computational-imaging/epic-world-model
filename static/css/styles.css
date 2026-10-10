@@ -264,6 +264,13 @@ pre code {
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
+/* Figures exported with a transparent background: no frame, they sit directly on the section.
+   Remove this class (and use the opaque teaser.webp / concept.webp) to get the framed look back. */
+.figure-transparent {
+    background: none;
+    box-shadow: none;
+}
+
 /* Interactive figures: white box with the viewer shadow */
 .figure-box {
     background: #fff;
@@ -282,25 +289,96 @@ pre code {
     animation: fadeIn 0.25s ease-in-out;
 }
 
-/* Rollout videos: 1 or 2 videos side by side, stacked on mobile */
-.rollout-videos {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 12px;
+/* Scene Video Grid / Carousel (WorldFlow3D) */
+.scene-carousel-wrapper {
     margin: 20px 0;
+    overflow: hidden;
 }
 
-.rollout-video {
-    position: relative;
+/* Large screens: one row of four videos, no scrolling */
+.scene-carousel {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.scene-carousel-item {
+    border-radius: 0;
     overflow: hidden;
+    position: relative;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.rollout-video video {
+.scene-carousel-item video {
     width: 100%;
     height: auto;
+    aspect-ratio: 1 / 1;
     display: block;
     background: #a9a9a9;
+}
+
+/* Scene Carousel Dots - hidden on large screens */
+.scene-carousel-dots {
+    display: none;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.scene-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #dbdbdb;
+    cursor: pointer;
+    transition: background 0.3s, transform 0.2s;
+}
+
+.scene-dot.active {
+    background: #363636;
+    transform: scale(1.2);
+}
+
+.scene-dot:hover:not(.active) {
+    background: #aaa;
+}
+
+/* Switch to carousel mode on smaller screens */
+@media screen and (max-width: 1024px) {
+    .scene-carousel-dots {
+        display: flex;
+    }
+    .scene-carousel {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        cursor: grab;
+        padding: 0;
+        scroll-padding: 0 20%;
+    }
+    .scene-carousel::-webkit-scrollbar {
+        display: none;
+    }
+    .scene-carousel.grabbing {
+        cursor: grabbing;
+        scroll-snap-type: none;
+    }
+    .scene-carousel-item {
+        flex: 0 0 60%;
+        scroll-snap-align: center;
+    }
+}
+
+/* Mobile: 1 video + 10% peek on each side */
+@media screen and (max-width: 768px) {
+    .scene-carousel-item {
+        flex: 0 0 80%;
+    }
+    .scene-carousel {
+        scroll-padding: 0 10%;
+    }
 }
 
 /* Math */

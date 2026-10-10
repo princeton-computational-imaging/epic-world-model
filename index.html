@@ -111,7 +111,7 @@
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
                     <div class="teaser-figure">
-                        <img src="assets/images/teaser.webp" alt="EpicWorldModel overview: training a stochastic predictor, inference with uncertainty, and execution in a RoboCasa kitchen" class="teaser-image">
+                        <img src="assets/images/teaser_transparent.webp" alt="EpicWorldModel overview: training a stochastic predictor, inference with uncertainty, and execution in a RoboCasa kitchen" class="teaser-image figure-transparent">
                     </div>
                     <div class="content has-text-justified">
                         <p>A robot is asked to navigate to a fridge that is initially outside its field of view. A deterministic world model memorizes the location of the fridge from training data and hallucinates it at inference, even when the true location differs. EpicWorldModel instead maintains a distribution over plausible futures. Where these futures disagree, the uncertainty is high and the planner explores. Once the goal is in view, the futures agree and the planner commits to reaching it.</p>
@@ -145,7 +145,7 @@
                         \[\mathbf c_t^\star=\arg\min_{\mathbf c_t}\;\sum_{i}^{N}\big\|\hat{\mathbf z}_{t+K}[i]-\mathbf z_g\big\|^2\;-\;\beta\,\mathcal U(\mathbf c_t).\]
                     </div>
                     <div class="method-figure">
-                        <img src="assets/images/concept.webp" alt="Training and inference of the stochastic predictor in a toy example: a robot imagines several futures for each action" class="method-image" loading="lazy">
+                        <img src="assets/images/concept_transparent.webp" alt="Training and inference of the stochastic predictor in a toy example: a robot imagines several futures for each action" class="method-image figure-transparent" loading="lazy">
                     </div>
                 </div>
             </div>
@@ -245,27 +245,40 @@
                         <p>In RoboCasa NavigateKitchen, a mobile manipulator is asked to <i>"navigate to the fridge"</i> in unseen kitchen layouts. In the episodes below, the fridge starts outside the field of view or occluded by cabinets and counters. Guided by the uncertainty \(\mathcal U\), the robot first turns and moves toward unobserved regions of the kitchen, then commits to the goal once the fridge becomes visible.</p>
                     </div>
 
-                    <!--
-                        Rollout videos: once available, drop them into assets/video/ and replace the
-                        results-figure below with this block (one or two videos side by side):
-
-                        <div class="rollout-videos">
-                            <div class="rollout-video">
-                                <video autoplay muted loop playsinline preload="metadata">
-                                    <source src="assets/video/robocasa_rollout_1.mp4" type="video/mp4">
-                                </video>
-                                <span class="scene-carousel-label">Scene 1</span>
-                            </div>
-                            <div class="rollout-video">
-                                <video autoplay muted loop playsinline preload="metadata">
-                                    <source src="assets/video/robocasa_rollout_2.mp4" type="video/mp4">
-                                </video>
-                                <span class="scene-carousel-label">Scene 2</span>
-                            </div>
+                    <!-- RoboCasa rollout videos (WorldFlow3D scene carousel: 1x4 row on desktop, swipeable below 1024px) -->
+                    <div class="scene-carousel-wrapper">
+                    <div class="scene-carousel-dots" id="sceneCarouselDots">
+                        <span class="scene-dot active" data-index="0"></span>
+                        <span class="scene-dot" data-index="1"></span>
+                        <span class="scene-dot" data-index="2"></span>
+                        <span class="scene-dot" data-index="3"></span>
+                    </div>
+                    <div class="scene-carousel" id="sceneCarousel">
+                        <div class="scene-carousel-item">
+                            <video muted autoplay loop playsinline preload="metadata" poster="assets/images/posters/seed72_navigate_to_fridge.webp">
+                                <source src="assets/video/seed72_navigate_to_fridge.mp4" type="video/mp4">
+                            </video>
+                            <span class="scene-carousel-label">Scene 1</span>
                         </div>
-                    -->
-                    <div class="results-figure">
-                        <img src="assets/images/robocasa_rollouts.webp" alt="Four RoboCasa rollouts of EpicWorldModel: the robot explores before the fridge becomes visible" class="results-image" loading="lazy">
+                        <div class="scene-carousel-item">
+                            <video muted autoplay loop playsinline preload="metadata" poster="assets/images/posters/seed117_navigate_to_fridge.webp">
+                                <source src="assets/video/seed117_navigate_to_fridge.mp4" type="video/mp4">
+                            </video>
+                            <span class="scene-carousel-label">Scene 2</span>
+                        </div>
+                        <div class="scene-carousel-item">
+                            <video muted autoplay loop playsinline preload="metadata" poster="assets/images/posters/seed58_navigate_to_fridge.webp">
+                                <source src="assets/video/seed58_navigate_to_fridge.mp4" type="video/mp4">
+                            </video>
+                            <span class="scene-carousel-label">Scene 3</span>
+                        </div>
+                        <div class="scene-carousel-item">
+                            <video muted autoplay loop playsinline preload="metadata" poster="assets/images/posters/seed102_navigate_to_fridge.webp">
+                                <source src="assets/video/seed102_navigate_to_fridge.mp4" type="video/mp4">
+                            </video>
+                            <span class="scene-carousel-label">Scene 4</span>
+                        </div>
+                    </div>
                     </div>
 
                     <div class="content has-text-justified" style="margin-top: 1.5rem;">

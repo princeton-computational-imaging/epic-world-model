@@ -859,6 +859,58 @@
     }
 
     // ---------------------------------------------------------------------
+    // RoboCasa video carousel (from the WorldFlow3D page)
+    // ---------------------------------------------------------------------
+
+    function initSceneCarousel() {
+        const carousel = document.getElementById('sceneCarousel');
+        const dots = document.querySelectorAll('#sceneCarouselDots .scene-dot');
+        if (!carousel || !dots.length) return;
+
+        // Drag to scroll
+        let isDown = false, startX, scrollLeft;
+        carousel.addEventListener('mousedown', e => {
+            isDown = true;
+            carousel.classList.add('grabbing');
+            startX = e.pageX - carousel.offsetLeft;
+            scrollLeft = carousel.scrollLeft;
+        });
+        carousel.addEventListener('mouseleave', () => { isDown = false; carousel.classList.remove('grabbing'); });
+        carousel.addEventListener('mouseup', () => { isDown = false; carousel.classList.remove('grabbing'); });
+        carousel.addEventListener('mousemove', e => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - carousel.offsetLeft;
+            carousel.scrollLeft = scrollLeft - (x - startX);
+        });
+
+        // Update active dot on scroll
+        function updateDots() {
+            const items = carousel.querySelectorAll('.scene-carousel-item');
+            const center = carousel.scrollLeft + carousel.offsetWidth / 2;
+            let closest = 0, minDist = Infinity;
+            items.forEach((item, i) => {
+                const dist = Math.abs(item.offsetLeft + item.offsetWidth / 2 - center);
+                if (dist < minDist) { minDist = dist; closest = i; }
+            });
+            dots.forEach((d, i) => d.classList.toggle('active', i === closest));
+        }
+        carousel.addEventListener('scroll', updateDots, { passive: true });
+
+        // Click dot to scroll to video
+        dots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                const idx = parseInt(dot.dataset.index, 10);
+                const item = carousel.querySelectorAll('.scene-carousel-item')[idx];
+                if (item) {
+                    const offset = item.offsetLeft - (carousel.offsetWidth - item.offsetWidth) / 2;
+                    carousel.scrollTo({ left: offset, behavior: reduceMotion ? 'auto' : 'smooth' });
+                }
+            });
+        });
+    }
+
+    // ---------------------------------------------------------------------
     // Math
     // ---------------------------------------------------------------------
 
@@ -878,6 +930,7 @@
     initTabs();
     initBenchmark();
     initVariance();
+    initSceneCarousel();
     initRobocasaCharts();
     initDifficultyTable();
     initVisibilityTable();

@@ -17,10 +17,13 @@ python3 -m http.server 8000   # then open http://localhost:8000
 - `assets/images/`: figures exported from the paper (webp)
 - `assets/pdf/EpicWorldModel.pdf`: paper
 
-## Adding the RoboCasa rollout videos
+## RoboCasa rollout videos
 
-Put the videos in `assets/video/`. In the "Finding the Fridge in RoboCasa" section of `index.html`, replace the
-`results-figure` image with the commented-out `rollout-videos` block above it. It holds one or two videos side by side and stacks them on mobile.
+The four NavigateKitchen rollouts live in `assets/video/` (one per kitchen, ordered like Scenes 1-4 of the paper's Fig. 8),
+with first-frame posters in `assets/images/posters/`. They use the WorldFlow3D scene carousel: a single row of four on desktop
+and a swipeable carousel below 1024px. To add a video, copy one `scene-carousel-item` block in `index.html`, add a
+matching `scene-dot`, and create its poster with
+`ffmpeg -i assets/video/NAME.mp4 -frames:v 1 -f image2pipe -vcodec png - | cwebp -q 80 -o assets/images/posters/NAME.webp -- -`.
 
 ## TODO
 
