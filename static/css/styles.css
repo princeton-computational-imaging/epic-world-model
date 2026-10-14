@@ -723,4 +723,4 @@ pre code {
 .analysis-title { margin-top: 1.75rem; }
 
 /* Explainer video follows the hero buttons closely */
-#analysis.results-figure { margin-top: 0; }
+#analysis-figure.results-figure { margin-top: 0; }

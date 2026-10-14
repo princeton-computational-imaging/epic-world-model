@@ -54,7 +54,7 @@
                         <p class="is-size-4" style="margin-bottom: 20px; font-weight: 700; text-align: center;">NeurIPS 2026</p>
                         <div class="is-size-5 publication-authors">
                             <!-- TODO: add personal page for Bowen Feng -->
-                            <span class="author-block"><a>Bowen Feng</a><sup>*</sup>,</span>
+                            <span class="author-block"><a href="https://fengb2-coder.github.io/">Bowen Feng</a><sup>*</sup>,</span>
                             <span class="author-block"><a href="https://ostjul.com">Julian Ost</a><sup>*</sup>,</span>
                             <span class="author-block"><a href="https://may0mei.github.io/">May Mei</a>,</span>
                             <span class="author-block"><a href="https://irom-lab.princeton.edu/majumdar/">Anirudha Majumdar</a>,</span>
@@ -109,7 +109,8 @@
             <!-- Latent analysis -->
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <div class="results-figure" id="analysis">
+                    <h2 class="title is-3" id="analysis">Explore Where Futures Disagree Under Goal Occlusion</h2>
+                    <div class="results-figure" id="analysis-figure">
                         <div class="mesh-scene-tabs" id="analysis-toggle">
                             <button class="mesh-scene-tab active" data-ep="ep47" type="button">Episode 1</button>
                             <button class="mesh-scene-tab" data-ep="ep09" type="button">Episode 2</button>
@@ -118,9 +119,9 @@
                             <source src="assets/video/uncertainty_ep47.mp4" type="video/mp4">
                         </video>
                     </div>
-                    <h2 class="title is-3 analysis-title">Uncertainty Contracts as the Goal Is Found</h2>
+                    <h2 class="title is-3 analysis-title">Uncertainty Contracts as Exploration Finds the Goal</h2>
                     <div class="content has-text-justified">
-                        <p>We project the latent predictions of two Visual PointMaze rollouts into a shared PCA space. At the first planning step, the agent is far from the goal and the elite predictions form a broad cloud with high disagreement. As the agent moves toward the goal over the following planning steps, the cloud contracts and the disagreement drops. Across 50 scenarios, the latent distance to the goal drops from 17.4 to 10.4 after the first plan, and the closest of the sampled futures lies at a median distance of 3.5 from the ground truth, with a median cosine alignment of 0.88.</p>
+                        <p> Each dot is one sampled future, projected into a shared PCA space. At the first planning step the goal is out of view, the futures disagree, and the planner explores. As the goal comes into view the cloud contracts, disagreement drops, and the planner commits. Across 50 scenarios the closest sampled future has median cosine similarity 0.88 to the ground truth.</p>
                     </div>
                 </div>
             </div>
@@ -132,7 +133,7 @@
                         <img src="assets/images/teaser_transparent.webp" alt="EpicWorldModel overview: training a stochastic predictor, inference with uncertainty, and execution in a RoboCasa kitchen" class="teaser-image figure-transparent">
                     </div>
                     <div class="content has-text-justified">
-                        <p>A robot is asked to navigate to a fridge that is initially outside its field of view. A deterministic world model memorizes the location of the fridge from training data and hallucinates it at inference, even when the true location differs. EpicWorldModel instead maintains a distribution over plausible futures. Where these futures disagree, the uncertainty is high and the planner explores. Once the goal is in view, the futures agree and the planner commits to reaching it.</p>
+                        <p>A robot is asked to navigate to a fridge that is initially out of view. A deterministic world model memorizes the location of the fridge from training data and hallucinates it at inference, even when the true location differs. EpicWorldModel instead maintains a distribution over plausible futures. Where these futures disagree, the uncertainty is high and the planner explores. Once the goal is in view, the futures agree and the planner commits to reaching it.</p>
                     </div>
                 </div>
             </div>
@@ -198,12 +199,12 @@
                     </div>
 
                     <div class="content has-text-justified" style="margin-top: 1.5rem;">
-                        <p><b>EpicWM (FM)</b> and <b>EpicWM (iMF)</b> denote EpicWorldModel trained with the flow matching and iMeanFlow objectives, and \(\beta\) weights the exploration bonus. We compare against the deterministic LeWorldModel (LeWM), also with 3&times; more planning candidates (LeWM 3&times;). We further control the level of uncertainty. First, we vary the robot's starting distance to the fridge, which correlates with initial goal visibility. With the same planning budget, the stochastic predictor alone (\(\beta=0\)) already outperforms deterministic LeWorldModel, and giving LeWorldModel 3&times; more planning candidates helps at short range but not at larger distances. The exploration bonus helps most where the goal cost is least informative.</p>
+                        <p><b>EpicWM (FM)</b> and <b>EpicWM (iMF)</b> denote EpicWorldModel trained with the flow matching and iMeanFlow objectives, and \(\beta\) weights the exploration bonus. We compare against the deterministic LeWorldModel (LeWM), also with 3&times; more planning candidates (LeWM 3&times;). Two experiments vary how much of the goal is initially visible. First, we vary the robot's starting distance to the fridge, which correlates with initial goal visibility. With the same planning budget, the stochastic predictor alone (\(\beta=0\)) already outperforms deterministic LeWorldModel, and giving LeWorldModel 3&times; more planning candidates helps at short range but not at larger distances. The bonus helps most at long range, where the goal is hidden.</p>
                     </div>
                     <div class="figure-box"><div class="line-chart" id="chart-difficulty"></div></div>
 
                     <div class="content has-text-justified" style="margin-top: 1.5rem;">
-                        <p>Second, we directly measure how much of the fridge is visible in the robot's first observation, by sampling about 200 points on the fridge geometry and checking whether each lies inside the camera frustum and is not occluded. When the goal is initially mostly hidden, exploration turns 1 of 6 successes into 5 of 6. When the goal is fully visible, the bonus is unnecessary.</p>
+                        <p>Second, we measure the fraction of the fridge visible in the first observation. When the goal is initially mostly hidden, exploration turns 1 of 6 successes into 5 of 6. When the goal is fully visible, the bonus is unnecessary.</p>
                     </div>
                     <div class="figure-box"><div class="line-chart" id="chart-visibility"></div></div>
                 </div>
@@ -215,7 +216,7 @@
                 <div class="column is-four-fifths">
                     <h2 class="title is-3" id="results">Planning Under Partial Observability</h2>
                     <div class="content has-text-justified">
-                        <p>We evaluate EpicWorldModel on five partially observable tasks with restricted fields of view: Visual PointMaze Giant, Visual AntMaze Giant and Visual Scene from OGBench, Car Racing from Gymnasium, and LabMaze from DMLab. We compare against goal-conditioned RL (GCIQL, GCIVL) and latent world models (PLDM, DINO-WM, LeWorldModel).</p>
+                        <p>We evaluate EpicWorldModel on five tasks with restricted fields of view: Visual PointMaze Giant, Visual AntMaze Giant and Visual Scene from OGBench, Car Racing from Gymnasium, and LabMaze from DMLab. We compare against goal-conditioned RL (GCIQL, GCIVL) and latent world models (PLDM, DINO-WM, LeWorldModel).</p>
                     </div>
                     <div class="mesh-scene-tabs" id="env-tabs"></div>
                     <div class="figure-box bench-box">
@@ -251,9 +252,6 @@
                         <p>At planning time, we sample \(N\) futures for every candidate action chunk and measure their disagreement \(\mathcal U\). The Cross-Entropy Method then trades off reaching the goal embedding \(\mathbf z_g\) against exploring where the predicted futures disagree:</p>
                         \[\mathbf c_t^\star=\arg\min_{\mathbf c_t}\;\sum_{i}^{N}\big\|\hat{\mathbf z}_{t+K}[i]-\mathbf z_g\big\|^2\;-\;\beta\,\mathcal U(\mathbf c_t).\]
                     </div>
-                    <div class="method-figure">
-                        <img src="assets/images/concept_transparent.webp" alt="Training and inference of the stochastic predictor in a toy example: a robot imagines several futures for each action" class="method-image figure-transparent" loading="lazy">
-                    </div>
                 </div>
             </div>
             <!--/ Method Overview -->
@@ -263,10 +261,10 @@
                 <div class="column is-four-fifths">
                     <h2 class="title is-3" id="theory">Why Flow Variance Guides Exploration</h2>
                     <div class="content has-text-justified">
-                        <p>The Gaussian latent geometry induced by SIGReg gives the flow-matching objective two useful properties. Proofs are in the appendix of the paper and can be expanded below.</p>
+                        <p>The Gaussian latent geometry induced by SIGReg gives the flow-matching objective two useful properties. Proofs can be expanded below.</p>
                         <p><b>Proposition 1 (Data-independent gradient noise).</b> Given an isotropic Gaussian latent space \(\mathbb P_{\mathbf Z_t}=\mathcal N(0,I_d)\), for every flow step \(\tau\in[0,1]\) the excess variance of the conditional velocity target is</p>
                         \[\mathrm{Var}\big(v_{\mathrm{tgt},\tau}\mid\mathbf z^{(\tau)}\big)=\frac{1}{(1-\tau)^2+\tau^2}\,I_d .\]
-                        <p>Gradient variance is therefore bounded and independent of the data, and it does not grow as the representation becomes more expressive or the conditioning more complex. For a general latent variance \(\sigma^2\), the same derivation gives \(\sigma^2/((1-\tau)^2+\tau^2\sigma^2)\), which peaks at \(1+\sigma^2\). Drag the slider to see how the noise would grow without SIGReg, which pins \(\sigma^2\approx1\) (gray curve).</p>
+                        <p>Gradient variance is therefore bounded and data-independent. For a general latent variance \(\sigma^2\), the same derivation gives \(\sigma^2/((1-\tau)^2+\tau^2\sigma^2)\), which peaks at \(1+\sigma^2\). Drag the slider to see how the noise would grow without SIGReg, which pins \(\sigma^2\approx1\) (gray curve).</p>
                     </div>
                     <div class="figure-box variance-box">
                         <div id="variance-plot" aria-label="Plot of conditional target variance over flow step tau"></div>
