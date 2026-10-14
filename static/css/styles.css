@@ -83,6 +83,7 @@ body {
 .hero .hero-body {
     position: relative;
     z-index: 1;
+    padding-bottom: 0.5rem;
     background: rgba(255, 255, 255, 0.6);
     backdrop-filter: blur(0.5px);
 }
@@ -110,6 +111,48 @@ body {
 
 .author-block {
   display: inline-block;
+}
+
+/* Lab logo: top-left corner of the header, and at the left of the sticky nav once scrolled.
+   Sizes derive from the neighbouring text: the logo's lettering is 0.504 of the image height,
+   and Helvetica's cap height is ~0.717 of the font size. */
+.lab-logo {
+    display: block;
+    line-height: 0;
+    opacity: 0.75;
+    transition: opacity 0.2s;
+}
+
+.lab-logo:hover {
+    opacity: 1;
+}
+
+.lab-logo img {
+    width: auto;
+}
+
+.hero-logo {
+    position: absolute;
+    top: 14px;
+    left: 24px;
+    z-index: 3;
+}
+
+/* Whole logo no taller than the title's capitals (title: 3rem -> cap height 2.15rem) */
+.hero-logo img {
+    height: 2.15rem;
+}
+
+.nav-logo {
+    position: absolute;
+    top: 50%;
+    left: 20px;
+    transform: translateY(-50%);
+}
+
+/* Lettering matches the nav links' capitals (0.82rem * 0.717 / 0.504 = 1.17rem) */
+.nav-logo img {
+    height: 1.17rem;
 }
 
 /* BibTeX styling */
@@ -386,10 +429,9 @@ pre code {
     margin: 0.8em 0;
 }
 
-/* Scroll containers must be positioned: KaTeX's hidden MathML is absolutely
-   positioned and would otherwise escape them and widen the page on mobile. */
-.katex-display,
-.table-scroll {
+/* Display math scrolls on its own; it must be positioned because KaTeX's hidden MathML is
+   absolutely positioned and would otherwise escape it and widen the page on mobile. */
+.katex-display {
     position: relative;
     overflow-x: auto;
     overflow-y: hidden;
@@ -575,101 +617,29 @@ pre code {
     margin-right: 6px;
 }
 
-/* Paper-style tables (booktabs rules) */
-.table-scroll {
-    margin: 0 0 20px 0;
-}
-
-.paper-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-    font-variant-numeric: tabular-nums;
-    border-top: 2px solid #363636;
-    border-bottom: 2px solid #363636;
-}
-
-.paper-table th {
-    font-weight: 700;
-    padding: 6px 10px;
-    border-bottom: 1px solid #363636;
-    text-align: center;
-    white-space: nowrap;
-}
-
-.paper-table td {
-    padding: 5px 10px;
-    text-align: center;
-}
-
-/* Baseline headers in regular weight so our methods (bold) stand out */
-.paper-table th {
-    vertical-align: bottom;
-}
-
-.paper-table thead th:not(:first-child):not(.ours) {
-    font-weight: 400;
-}
-
-.paper-table th:first-child,
-.paper-table td:first-child {
-    text-align: left;
-    white-space: nowrap;
-}
-
-.paper-table tr.rule-above td {
-    border-top: 1px solid #363636;
-}
-
-.paper-table .best {
-    font-weight: 700;
-}
-
-.paper-table .second {
-    text-decoration: underline;
-}
-
-.dot-table td {
-    padding: 7px 10px;
-}
-
-.dot-cell {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.dots {
-    display: inline-grid;
-    gap: 3px;
-}
-
-.ep-dot {
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    border: 1.5px solid #9a9a9a;
-    background: #fff;
-}
-
-.ep-dot.filled {
-    border-color: #363636;
-    background: #363636;
-}
-
-.dot-cell .frac {
-    min-width: 36px;
-    text-align: left;
-}
-
 /* ==========================================================================
    Responsive (WorldFlow3D breakpoints)
    ========================================================================== */
 
+@media screen and (max-width: 1023px) {
+  .nav-logo {
+    display: none;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .publication-title {
     font-size: 1.5rem !important;
+  }
+
+  .hero-logo {
+    top: 12px;
+    left: 14px;
+  }
+
+  /* title 1.5rem -> cap height 1.08rem */
+  .hero-logo img {
+    height: 1.08rem;
   }
 
   .is-size-5 {
@@ -711,6 +681,11 @@ pre code {
     font-size: 1.2rem !important;
   }
 
+  /* title 1.2rem -> cap height 0.86rem */
+  .hero-logo img {
+    height: 0.86rem;
+  }
+
   .is-size-5 {
     font-size: 0.8rem !important;
   }
@@ -743,3 +718,9 @@ pre code {
 @media (prefers-reduced-motion: reduce) {
     .fig-panel.active { animation: none; }
 }
+
+/* Explainer title sits below its video */
+.analysis-title { margin-top: 1.75rem; }
+
+/* Explainer video follows the hero buttons closely */
+#analysis.results-figure { margin-top: 0; }

@@ -299,6 +299,17 @@
             });
         });
 
+        // Loop manually so each rollout holds its final frame for a moment before restarting.
+        const END_HOLD_MS = 500;
+        let restartTimer = null;
+        img.addEventListener('ended', () => {
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(() => {
+                img.currentTime = 0;
+                img.play().catch(() => {});
+            }, END_HOLD_MS);
+        });
+
         // Preload posters so switching tasks is instant.
         ENVS.forEach(env => { const i = new Image(); i.src = 'assets/images/env_' + env.key + '.webp'; });
 
@@ -312,6 +323,7 @@
 
             // The preview is a successful EpicWM (FM) rollout next to its goal; reload only when the task changes.
             if (img.dataset.env !== env.key) {
+                clearTimeout(restartTimer);
                 img.dataset.env = env.key;
                 img.poster = 'assets/images/env_' + env.key + '.webp';
                 img.src = 'assets/video/env_' + env.key + '.mp4';
@@ -820,50 +832,6 @@
         }
     }
 
-    function initDifficultyTable() {
-        const tbody = document.querySelector('#difficulty-table tbody');
-        if (!tbody) return;
-        DIFFICULTY.rows.forEach(row => {
-            const tr = document.createElement('tr');
-            if (row.avg) tr.className = 'rule-above';
-            const sorted = Array.from(new Set(row.values)).sort((a, b) => b - a);
-            const cells = row.values.map(v => {
-                let cls = v === sorted[0] ? 'best' : '';
-                // The paper underlines the second-best average only.
-                if (row.avg && v === sorted[1]) cls = 'second';
-                return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + v.toFixed(1) + '</td>';
-            });
-            tr.innerHTML = '<td>' + (row.avg ? '<b>' + row.label + '</b>' : row.label) + '</td>' + cells.join('');
-            tbody.appendChild(tr);
-        });
-    }
-
-    function initVisibilityTable() {
-        const tbody = document.querySelector('#visibility-table tbody');
-        if (!tbody) return;
-        VISIBILITY.rows.forEach(row => {
-            const tr = document.createElement('tr');
-            const best = Math.max.apply(null, row.s);
-            let html = '<td>' + row.label + ' (n = ' + row.n + ')</td>';
-            row.s.forEach((s, i) => {
-                let dots = '';
-                for (let k = 0; k < row.n; k++) dots += '<span class="ep-dot' + (k < s ? ' filled' : '') + '"></span>';
-                html += '<td><span class="dot-cell" title="' + VISIBILITY.columns[i].label + ': ' + s + ' of ' + row.n + ' episodes succeeded">' +
-                    '<span class="dots" style="grid-template-columns:repeat(' + Math.min(row.n, 11) + ',9px)">' + dots + '</span>' +
-                    '<span class="frac' + (s === best ? ' best' : '') + '">' + s + '/' + row.n + '</span></span></td>';
-            });
-            tr.innerHTML = html;
-            tbody.appendChild(tr);
-        });
-        const p = VISIBILITY.pooled;
-        const best = Math.max.apply(null, p.s);
-        const tr = document.createElement('tr');
-        tr.className = 'rule-above';
-        tr.innerHTML = '<td><b>Pooled</b></td>' + p.s.map(s =>
-            '<td' + (s === best ? ' class="best"' : '') + '>' + s + '/' + p.n + ' (' + (100 * s / p.n).toFixed(1) + '%)</td>').join('');
-        tbody.appendChild(tr);
-    }
-
     // ---------------------------------------------------------------------
     // Uncertainty explainer video (two PointMaze episodes)
     // ---------------------------------------------------------------------
@@ -876,7 +844,7 @@
         toggle.querySelectorAll('button').forEach(b => {
             b.addEventListener('click', () => {
                 const ep = b.dataset.ep;
-                toggle.querySelectorAll('button').forEach(t => t.classList.toggle('is-dark', t === b));
+                toggle.querySelectorAll('button').forEach(t => t.classList.toggle('active', t === b));
                 video.poster = 'assets/images/posters/uncertainty_' + ep + '.webp';
                 video.src = 'assets/video/uncertainty_' + ep + '.mp4';
                 if (!reduceMotion) video.play().catch(() => {});
@@ -968,8 +936,6 @@
     initSceneCarousel();
     initAnalysisVideo();
     initRobocasaCharts();
-    initDifficultyTable();
-    initVisibilityTable();
     initAblations();
     // KaTeX scripts are deferred and run before DOMContentLoaded.
     if (document.readyState === 'loading') {
