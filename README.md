@@ -27,5 +27,4 @@ matching `scene-dot`, and create its poster with
 
 ## TODO
 
-- Code link (the `href="#"` button in the hero)
-- personal page for Bowen Feng
+- Code link: the greyed-out "Code (soon)" button in the hero is a `<span class="... is-soon">`; turn it back into an `<a href="...">` and drop `is-soon` once the code is public

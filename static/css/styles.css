@@ -68,9 +68,20 @@ body {
     font-size: 1.8rem;
 }
 
-.link-block a {
+.link-block a,
+.link-block .button {
     margin-top: 5px;
     margin-bottom: 5px;
+}
+
+/* Greyed-out hero button for links that are not public yet */
+.button.is-soon {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.button.is-dark.is-soon:hover {
+    background-color: #363636;
 }
 
 /* Hero */
@@ -102,7 +113,7 @@ body {
 }
 
 .publication-authors a {
-   color: hsl(204, 86%, 53%) !important;
+   color: hsl(204, 86%, 38%) !important; /* 5.1:1 on white (WCAG AA) */
 }
 
 .publication-authors a:hover {
@@ -656,14 +667,40 @@ pre code {
     padding: 0.4rem 0.8rem !important;
   }
 
+  /* Phone menu: one swipeable row instead of wrapping onto two rows */
   .sticky-nav-inner {
     gap: 2px;
     padding: 8px 10px;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  }
+
+  .sticky-nav-inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Centered while the links fit, scrollable from the first link once they don't */
+  .sticky-nav-link:first-child {
+    margin-left: auto;
+  }
+
+  .sticky-nav-link:last-child {
+    margin-right: auto;
   }
 
   .sticky-nav-link {
-    font-size: 0.7rem;
-    padding: 4px 8px;
+    font-size: 0.8rem;
+    padding: 6px 10px;
+  }
+
+  /* Justified text leaves wide gaps between words on narrow columns */
+  .has-text-justified {
+    text-align: left !important;
   }
 
   .mesh-scene-tab {
@@ -698,11 +735,6 @@ pre code {
   .button.is-normal {
     font-size: 0.65rem !important;
     padding: 0.3rem 0.6rem !important;
-  }
-
-  .sticky-nav-link {
-    font-size: 0.62rem;
-    padding: 3px 6px;
   }
 }
 

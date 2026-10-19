@@ -13,9 +13,9 @@
     <!-- Open Graph -->
     <meta property="og:title" content="EpicWorldModel: Exploration-driven Planning with Latent World Models">
     <meta property="og:description" content="A stochastic JEPA world model whose flow predictive variance guides exploration when the goal is out of sight. NeurIPS 2026.">
-    <meta property="og:image" content="assets/images/teaser.webp">
+    <meta property="og:image" content="https://princeton-computational-imaging.github.io/epic-world-models/assets/images/teaser.webp">
 
-    <link rel="preload" href="static/css/styles.css?v=20261015" as="style">
+    <link rel="preload" href="static/css/styles.css?v=20261018" as="style">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 
     <link rel="stylesheet" href="static/css/bulma.min.css">
@@ -23,7 +23,7 @@
     <link rel="stylesheet"
             href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-    <link rel="stylesheet" href="static/css/styles.css?v=20261015">
+    <link rel="stylesheet" href="static/css/styles.css?v=20261018">
 
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
@@ -86,15 +86,14 @@
                                     <span>arXiv</span>
                                 </a>
                                 </span>
-                                <!-- Code Link. TODO: add code URL -->
+                                <!-- Code Link. TODO: add code URL and turn this back into a link -->
                                 <span class="link-block">
-                                <a href="#"
-                                    class="external-link button is-normal is-rounded is-dark">
+                                <span class="external-link button is-normal is-rounded is-dark is-soon" aria-disabled="true" title="Code coming soon">
                                     <span class="icon">
                                         <i class="fab fa-github"></i>
                                     </span>
-                                    <span>Code</span>
-                                    </a>
+                                    <span>Code (soon)</span>
+                                </span>
                                 </span>
                             </div>
                         </div>
@@ -150,7 +149,7 @@
                 <div class="column is-four-fifths">
                     <!-- <h2 class="title is-3" id="summary">Summary</h2> -->
                     <div class="content has-text-justified">
-                    <p><b><i>Summary</i></b> Latent world models based on Joint-Embedding Predictive Architecture (JEPA) are deterministic by design. While successful in fully observable scenarios, this paradigm breaks down when past observations and actions lead to multiple plausible futures, e.g., due to occlusion. We introduce <i>EpicWorldModel</i>, a framework to train stochastic JEPAs for environments and tasks with inherent uncertainty under partial observability. We jointly train the EpicWorldModel predictor with its latent representation space to directly predict multiple potential future states using a flow-matching objective, when the goal-relevant scene content is absent from the conditioning history. We show that flow predictive variance, motivated by its relation to an upper bound on predictive entropy, serves as a useful exploration guidance for planning. By incorporating this uncertainty signal into Cross-Entropy Method (CEM)-based planning, our approach balances goal-reaching with exploration of uncertain regions where occluded goals are most likely to be located. We demonstrate the effectiveness of EpicWorldModel through a series of latent planning experiments with the best or on-par performance across tasks, showing up to 22% empirical improvement in success rate over LeWorldModel.</p>
+                    <p id="summary"><b><i>Summary</i></b> Latent world models based on Joint-Embedding Predictive Architecture (JEPA) are deterministic by design. While successful in fully observable scenarios, this paradigm breaks down when past observations and actions lead to multiple plausible futures, e.g., due to occlusion. We introduce <i>EpicWorldModel</i>, a framework to train stochastic JEPAs for environments and tasks with inherent uncertainty under partial observability. We jointly train the EpicWorldModel predictor with its latent representation space to directly predict multiple potential future states using a flow-matching objective, when the goal-relevant scene content is absent from the conditioning history. We show that flow predictive variance, motivated by its relation to an upper bound on predictive entropy, serves as a useful exploration guidance for planning. By incorporating this uncertainty signal into Cross-Entropy Method (CEM)-based planning, our approach balances goal-reaching with exploration of uncertain regions where occluded goals are most likely to be located. We demonstrate the effectiveness of EpicWorldModel through a series of latent planning experiments with the best or on-par performance across tasks, showing an increase in success rate of up to about 22 points over LeWorldModel.</p>
                     </div>
                 </div>
             </div>
@@ -198,7 +197,7 @@
                     </div>
 
                     <div class="content has-text-justified">
-                        <p>In RoboCasa NavigateKitchen, a mobile manipulator is asked to <i>"navigate to the fridge"</i> in unseen kitchen layouts. In the episodes below, the fridge starts outside the field of view or occluded by cabinets and counters. Guided by the uncertainty \(\mathcal U\), the robot first turns and moves toward unobserved regions of the kitchen, then commits to the goal once the fridge becomes visible.</p>
+                        <p>In RoboCasa NavigateKitchen, a mobile manipulator is asked to <i>"navigate to the fridge"</i> in unseen kitchen layouts. In the episodes above, the fridge starts outside the field of view or occluded by cabinets and counters. Guided by the uncertainty \(\mathcal U\), the robot first turns and moves toward unobserved regions of the kitchen, then commits to the goal once the fridge becomes visible.</p>
                     </div>
 
                     <div class="figure-box"><div class="line-chart" id="chart-difficulty"></div></div>
@@ -217,7 +216,7 @@
             <!-- Benchmark Results -->
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <h2 class="title is-3" id="results">OGBench & Other Results</h2>
+                    <h2 class="title is-3" id="results">OGBench and Beyond: Planning with Restricted Views</h2>
                     <div class="content has-text-justified">
                         <p>We evaluate EpicWorldModel on five tasks with restricted fields of view: Visual PointMaze Giant, Visual AntMaze Giant and Visual Scene from OGBench, Car Racing from Gymnasium, and LabMaze from DMLab. We compare against goal-conditioned RL (GCIQL, GCIVL) and latent world models (PLDM, DINO-WM, LeWorldModel).</p>
                     </div>
@@ -251,9 +250,9 @@
                 <div class="column is-four-fifths">
                     <h2 class="title is-3" id="method">Exploration-driven Planning with a Stochastic JEPA</h2>
                     <div class="content has-text-justified method-description">
-                        <p>Standard JEPA world models regress a single future embedding. Under partial observability, however, the observation history does not determine the future uniquely. EpicWorldModel replaces the deterministic predictor with a conditional flow-matching model that transports Gaussian noise to future latent states, conditioned on the latent history and a candidate action chunk. An average-velocity (iMeanFlow) objective lets us sample a future in one to two function evaluations. Encoder and predictor are trained jointly, and SIGReg regularizes the latent space toward an isotropic Gaussian \(\mathcal N(0, I_d)\), which matches the source distribution of the flow.</p>
+                        <p>Standard JEPA world models regress a single future embedding. Under partial observability, however, the observation history does not determine the future uniquely. EpicWorldModel replaces the deterministic predictor with a conditional flow-matching model that transports Gaussian noise to future latent states, conditioned on the latent history and a candidate action chunk. An average-velocity (iMeanFlow) objective lets us sample a future in four function evaluations. Encoder and predictor are trained jointly, and SIGReg regularizes the latent space toward an isotropic Gaussian \(\mathcal N(0, I_d)\), which matches the source distribution of the flow.</p>
                         <p>At planning time, we sample \(N\) futures for every candidate action chunk and measure their disagreement \(\mathcal U\). The Cross-Entropy Method then trades off reaching the goal embedding \(\mathbf z_g\) against exploring where the predicted futures disagree:</p>
-                        \[\mathbf c_t^\star=\arg\min_{\mathbf c_t}\;\sum_{i}^{N}\big\|\hat{\mathbf z}_{t+K}[i]-\mathbf z_g\big\|^2\;-\;\beta\,\mathcal U(\mathbf c_t).\]
+                        \[\mathbf c_t^\star=\arg\min_{\mathbf c_t}\;\sum_{i=1}^{N}\big\|\hat{\mathbf z}_{t+K}[i]-\mathbf z_g\big\|^2\;-\;\beta\,\mathcal U(\mathbf c_t).\]
                     </div>
                 </div>
             </div>
@@ -298,7 +297,7 @@
                     <div class="content has-text-justified" style="margin-top: 1.5rem;">
                         <p><b>Proposition 2 (Uncertainty as a conditional entropy upper bound).</b> Sampling \(N\) noise seeds and running the predictor yields an ensemble \(\{\hat{\mathbf z}^{(1)}[i]\}_{i=1}^N\) with disagreement \(\mathcal U=\frac1d\sum_{j}\widehat{\mathrm{Var}}_i(\hat{\mathbf z}^{(1)}_j[i])\). For a well-trained predictor, \(\mathbb E[\mathcal U]=\mathrm{tr}(\Sigma_{\mathbf c_t})/d\), and by the maximum entropy theorem</p>
                         \[H\big(\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big)\le\frac d2\log\!\big(2\pi e\cdot\mathcal U\big).\]
-                        <p>Because the latent space is \(\mathcal N(0,I_d)\), \(\mathcal U\in[0,1]\) has an absolute scale: \(\mathcal U\approx0\) indicates a confident prediction, \(\mathcal U\approx1\) a prediction as diffuse as the prior. The bound is tight only for isotropic covariances, so we use \(\mathcal U\) as a practical exploration bonus rather than an entropy estimate.</p>
+                        <p>Because the latent space is \(\mathcal N(0,I_d)\), \(\mathcal U\) has an absolute scale with \(0\le\mathbb E[\mathcal U]\lesssim1\): \(\mathcal U\approx0\) indicates a confident prediction, \(\mathcal U\approx1\) a prediction as diffuse as the prior. The bound is tight only for isotropic covariances, so we use \(\mathcal U\) as a practical exploration bonus rather than an entropy estimate.</p>
                         <details class="proof">
                             <summary>Proof of Proposition 2</summary>
                             <p><i>(i) Unbiasedness.</i> For a well-trained \(\mathcal P_\varphi\), the ensemble members are i.i.d. draws from \(p(\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t)\), so the sample variance of dimension \(j\) is an unbiased estimator of \([\Sigma_{\mathbf c_t}]_{jj}\). Averaging over dimensions gives \(\mathbb E[\mathcal U]=\mathrm{tr}(\Sigma_{\mathbf c_t})/d\).</p>
@@ -307,9 +306,9 @@
                             <p>with equality iff \(\Sigma_{\mathbf c_t}\propto I_d\). Hence \(|\Sigma_{\mathbf c_t}|\le\mathcal U^d\) and \(H(\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t)\le\tfrac d2\log(2\pi e\cdot\mathcal U)\).</p>
                             <p><i>(iii) Bounded scale.</i> By the law of total variance, \(\mathrm{Cov}(\mathbf z^{(1)})=\mathbb E[\Sigma_{\mathbf c_t}]+\mathrm{Cov}(\mathbb E[\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t])\). With an isotropic Gaussian latent space, \(\mathbb E[\mathrm{tr}(\Sigma_{\mathbf c_t})]\le\mathrm{tr}(\mathrm{Cov}(\mathbf z^{(1)}))\approx d\), so \(\mathbb E[\mathcal U]\lesssim1\), with equality when the conditioning is uninformative. \(\blacksquare\)</p>
                         </details>
-                        <p><b>Connection to expected information gain.</b> Treating each noise sample \(\mathbf z^{(0)}\) as a "seed" of the world, the expected information gain of an action chunk is the mutual information between seed and future. Since the flow ODE is deterministic given its seed, the per-seed entropy vanishes and</p>
-                        \[\mathrm{EIG}(\mathbf c_t)=I\big(\mathbf z^{(0)};\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big)=H\big[\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big]\;\lesssim\;\frac d2\log\!\big(2\pi e\cdot\mathcal U\big).\]
-                        <p>Maximizing \(\mathcal U\) therefore approximately maximizes an upper bound on the expected information gain.</p>
+                        <p><b>Connection to expected information gain.</b> Treating each noise sample \(\mathbf z^{(0)}\) as a "seed" of the world, the expected information gain of an action chunk is the mutual information between seed and future. Since the flow ODE is deterministic given its seed, the per-seed differential entropy is \(-\infty\) for every action chunk, so it does not affect which chunk has the highest EIG:</p>
+                        \[\begin{gathered}\mathrm{EIG}(\mathbf c_t)=I\big(\mathbf z^{(0)};\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big)=H\big[\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big]-\underbrace{H\big[\mathbf z^{(1)}\mid\mathbf z^{(0)},\mathbf x_t,\mathbf c_t\big]}_{=\,-\infty},\\ H\big[\mathbf z^{(1)}\mid\mathbf x_t,\mathbf c_t\big]\;\lesssim\;\frac d2\log\!\big(2\pi e\cdot\mathcal U\big).\end{gathered}\]
+                        <p>Maximizing \(\mathcal U\) therefore approximately maximizes an upper bound on the action-dependent part of the expected information gain.</p>
                     </div>
                 </div>
             </div>
@@ -362,14 +361,12 @@
             <div class="columns is-centered">
                 <div class="column is-four-fifths">
                     <h2 class="title is-3 has-text-centered" id="bibtex">BibTeX</h2>
-                    <pre><code>
-@inproceedings{feng2026epicworldmodel,
+                    <pre><code>@inproceedings{feng2026epicworldmodel,
     title     = {EpicWorldModel: Exploration-driven Planning with Latent World Models},
     author    = {Feng, Bowen and Ost, Julian and Mei, May and Majumdar, Anirudha and Heide, Felix},
     booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
     year      = {2026},
-}
-            </code></pre>
+}</code></pre>
                 </div>
             </div>
             <!--/ BibTeX -->
@@ -392,6 +389,6 @@
         </div>
     </footer>
 
-    <script src="static/js/main.js?v=20261015"></script>
+    <script src="static/js/main.js?v=20261018"></script>
 </body>
 </html>

@@ -23,6 +23,44 @@
     };
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    // Phones draw charts at their on-screen width so chart text stays at its nominal size;
+    // larger screens keep the fixed desktop layouts.
+    const phoneMQ = window.matchMedia('(max-width: 768px)');
+    const relayouts = [];
+    function onRelayout(fn) { relayouts.push(fn); }
+    function phoneWidth(container) {
+        return Math.max(300, Math.round(container.clientWidth || 0));
+    }
+    let lastWidth = window.innerWidth, relayoutTimer = null;
+    function relayout() { relayouts.forEach(fn => fn()); }
+    if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', relayout);
+    window.addEventListener('resize', () => {
+        // Only width changes matter (mobile browsers resize the height while scrolling).
+        if (!phoneMQ.matches || window.innerWidth === lastWidth) return;
+        lastWidth = window.innerWidth;
+        clearTimeout(relayoutTimer);
+        relayoutTimer = setTimeout(relayout, 200);
+    });
+
+    // Wrap a label into lines no wider than maxW (phone layouts only).
+    function wrapText(parent, words, maxW, attrs, lineH) {
+        const lines = [];
+        let line = [];
+        const probe = el('text', attrs, parent);
+        words.forEach(w => {
+            probe.textContent = line.concat(w).join(' ');
+            if (line.length && probe.getComputedTextLength() > maxW) { lines.push(line.join(' ')); line = [w]; }
+            else line.push(w);
+        });
+        if (line.length) lines.push(line.join(' '));
+        probe.remove();
+        return lines.map((t, i) => {
+            const node = el('text', Object.assign({}, attrs, { y: attrs.y + i * lineH }), parent);
+            node.textContent = t;
+            return node;
+        });
+    }
+
     // ---------------------------------------------------------------------
     // Data
     // ---------------------------------------------------------------------
@@ -127,7 +165,6 @@
         ],
         refs: [
             { name: 'EpicWM (iMF), NFE = 4', ours: true, y: 83.5, color: COLORS.ours },
-            { name: 'EpicWM (iMF), NFE = 2', ours: true, y: 74.5, color: COLORS.ours },
         ],
     };
 
@@ -178,7 +215,19 @@
 
     function hideTooltip() {
         tooltip.classList.remove('visible');
+        tipByTouch = false;
     }
+
+    // A tap fires pointerleave right after pointerup, which would close the tooltip immediately.
+    let tipByTouch = false;
+    function touchKeepsTip(evt) {
+        if (evt && evt.pointerType === 'touch') { tipByTouch = true; return true; }
+        return false;
+    }
+    document.addEventListener('pointerdown', e => {
+        if (tipByTouch && !e.target.closest('.bar-hit, .hover-col')) hideTooltip();
+    }, { passive: true });
+    window.addEventListener('scroll', () => { if (tipByTouch) hideTooltip(); }, { passive: true });
 
     function key(color) {
         return '<span class="tt-key" style="background:' + color + '"></span>';
@@ -216,6 +265,14 @@
         const links = nav.querySelectorAll('.sticky-nav-link');
         const sectionIds = Array.from(links).map(l => l.getAttribute('href').slice(1));
         const heroEl = document.querySelector('.hero');
+        const inner = nav.querySelector('.sticky-nav-inner');
+        let shownId = null;
+
+        function revealActive(link) {
+            if (inner.scrollWidth <= inner.clientWidth) return;
+            const r = link.getBoundingClientRect(), box = inner.getBoundingClientRect();
+            inner.scrollBy({ left: r.left - box.left - (box.width - r.width) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
+        }
 
         function updateNav() {
             const threshold = heroEl ? heroEl.offsetTop + heroEl.offsetHeight : 300;
@@ -227,6 +284,10 @@
                 if (target && target.getBoundingClientRect().top <= 80) current = id;
             }
             links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + current));
+            if (current && current !== shownId) {
+                shownId = current;
+                revealActive(nav.querySelector('.sticky-nav-link[href="#' + current + '"]'));
+            }
         }
 
         window.addEventListener('scroll', updateNav, { passive: true });
@@ -313,9 +374,10 @@
         // Preload posters so switching tasks is instant.
         ENVS.forEach(env => { const i = new Image(); i.src = 'assets/images/env_' + env.key + '.webp'; });
 
-        const W = 540, rowH = 34, barH = 20, left = 112, right = 44, top = 8, axisH = 26;
+        const rowH = 34, barH = 20, left = 112, right = 44, top = 8, axisH = 26;
 
         function update() {
+            const W = phoneMQ.matches ? phoneWidth(chart) : 540;
             const env = ENVS[envIdx];
             const data = env[horizon] || env.default;
             // Only methods with a result for this horizon (no long-horizon DINO-WM numbers).
@@ -371,7 +433,7 @@
                     '<br><span style="opacity:.75">' + env.name + (env.long ? ', ' + horizon + ' horizon' : '') + '</span>';
                 hit.addEventListener('pointerenter', e => showTooltip(tip(), e));
                 hit.addEventListener('pointermove', moveTooltip);
-                hit.addEventListener('pointerleave', hideTooltip);
+                hit.addEventListener('pointerleave', e => { if (!touchKeepsTip(e)) hideTooltip(); });
             });
 
             el('line', { class: 'chart-baseline', x1: left, x2: left, y1: top, y2: top + methods.length * rowH }, svg);
@@ -390,6 +452,7 @@
         }
 
         update();
+        onRelayout(() => { shown = {}; update(); });
     }
 
     // ---------------------------------------------------------------------
@@ -397,10 +460,34 @@
     // ---------------------------------------------------------------------
 
     function lineChart(container, cfg) {
-        const W = 800, H = 340;
+        const phone = phoneMQ.matches;
+        const W = phone ? phoneWidth(container) : 800, H = phone ? 290 : 340;
         const legendItems = cfg.series.concat(cfg.refs || []);
         const hasLegend = legendItems.length >= 2 && cfg.legend !== false;
-        const m = { top: hasLegend ? 30 : 18, right: cfg.endLabels ? 112 : 20, bottom: 44, left: 48 };
+        const m = { top: hasLegend ? 30 : 18, right: cfg.endLabels ? (phone ? 92 : 112) : 20, bottom: 44, left: 48 };
+
+        container.innerHTML = '';
+        const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': cfg.aria }, container);
+
+        // Legend (always present for >= 2 series); wraps onto more rows on phones
+        if (hasLegend) {
+            const lg = el('g', {}, svg);
+            let lx = m.left, ly = 0;
+            legendItems.forEach(s => {
+                const line = el('line', { x1: lx, x2: lx + 16, y1: ly + 6, y2: ly + 6, stroke: s.color, 'stroke-width': 2 }, lg);
+                const t = el('text', { x: lx + 22, y: ly + 10, class: 'chart-label' }, lg);
+                t.textContent = s.name;
+                const w = 22 + (t.getComputedTextLength() || s.name.length * 6.4);
+                if (phone && lx > m.left && lx + w > W - 8) {
+                    lx = m.left; ly += 18;
+                    line.setAttribute('x1', lx); line.setAttribute('x2', lx + 16);
+                    line.setAttribute('y1', ly + 6); line.setAttribute('y2', ly + 6);
+                    t.setAttribute('x', lx + 22); t.setAttribute('y', ly + 10);
+                }
+                lx += w + 18;
+            });
+            m.top += ly;
+        }
         const pw = W - m.left - m.right, ph = H - m.top - m.bottom;
 
         let xpos;
@@ -415,21 +502,6 @@
         }
         const [y0, y1] = cfg.yDomain;
         const ypos = v => m.top + (1 - (v - y0) / (y1 - y0)) * ph;
-
-        container.innerHTML = '';
-        const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': cfg.aria }, container);
-
-        // Legend (always present for >= 2 series)
-        if (hasLegend) {
-            const lg = el('g', {}, svg);
-            let lx = m.left;
-            legendItems.forEach(s => {
-                el('line', { x1: lx, x2: lx + 16, y1: 6, y2: 6, stroke: s.color, 'stroke-width': 2 }, lg);
-                const t = el('text', { x: lx + 22, y: 10, class: 'chart-label' }, lg);
-                t.textContent = s.name;
-                lx += 22 + (t.getComputedTextLength() || s.name.length * 6.4) + 18;
-            });
-        }
 
         const grid = el('g', { class: 'chart-grid' }, svg);
         const axis = el('g', { class: 'chart-axis' }, svg);
@@ -499,9 +571,9 @@
                 showTooltip(html(), e);
             });
             hit.addEventListener('pointermove', moveTooltip);
-            hit.addEventListener('pointerleave', () => {
+            hit.addEventListener('pointerleave', e => {
                 hoverGuide.setAttribute('visibility', 'hidden');
-                hideTooltip();
+                if (!touchKeepsTip(e)) hideTooltip();
             });
         });
     }
@@ -570,6 +642,14 @@
         if (io) io.observe(document.querySelector('.fig-panels[data-tabgroup="ablation"]'));
         else drawIfVisible('abl-beta0');
 
+        onRelayout(() => {
+            Object.keys(drawn).forEach(id => {
+                if (!drawn[id]) return;
+                if (document.getElementById(id).classList.contains('active')) draw[id]();
+                else drawn[id] = false;
+            });
+        });
+
         document.querySelectorAll('#sweep-toggle button').forEach(b => {
             b.addEventListener('click', () => {
                 sweepEnv = b.dataset.env;
@@ -588,32 +668,39 @@
         const slider = document.getElementById('sigma-slider');
         if (!box) return;
 
-        const W = 760, H = 230;
         const m = { top: 16, right: 16, bottom: 40, left: 44 };
-        const pw = W - m.left - m.right, ph = H - m.top - m.bottom;
         const f = (tau, s2) => s2 / ((1 - tau) * (1 - tau) + tau * tau * s2);
+        let W, H, pw, ph, grid, axis, ghost, ghostLbl, curve, peak, peakLbl, yTickNodes;
 
-        const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Conditional target variance over flow step' }, box);
-        const grid = el('g', { class: 'chart-grid' }, svg);
-        const axis = el('g', { class: 'chart-axis' }, svg);
-        const ghost = el('path', { class: 'line', stroke: COLORS.ghost, 'stroke-width': 2 }, svg);
-        const ghostLbl = el('text', { class: 'chart-label', 'font-size': 11 }, svg);
-        const curve = el('path', { class: 'line', stroke: COLORS.ink, 'stroke-width': 2.5 }, svg);
-        const peak = el('circle', { class: 'line-dot', r: 5, fill: COLORS.ours }, svg);
-        const peakLbl = el('text', { class: 'chart-value' }, svg);
-        el('line', { class: 'chart-baseline', x1: m.left, x2: m.left + pw, y1: m.top + ph, y2: m.top + ph }, svg);
+        function build() {
+            const phone = phoneMQ.matches;
+            W = phone ? phoneWidth(box) : 760;
+            H = phone ? 220 : 230;
+            pw = W - m.left - m.right;
+            ph = H - m.top - m.bottom;
+            box.innerHTML = '';
+            yTickNodes = [];
 
-        [0, 0.25, 0.5, 0.75, 1].forEach(t => {
-            const x = m.left + t * pw;
-            const lbl = el('text', { x, y: m.top + ph + 16, 'text-anchor': 'middle' }, axis);
-            lbl.textContent = t;
-        });
-        const xl = el('text', { x: m.left + pw / 2, y: H - 4, 'text-anchor': 'middle', class: 'chart-label' }, svg);
-        xl.textContent = 'flow step τ';
-        const yl = el('text', { x: -(m.top + ph / 2), y: 12, transform: 'rotate(-90)', 'text-anchor': 'middle', class: 'chart-label' }, svg);
-        yl.textContent = 'Var(v | z(τ)) per dim';
+            const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Conditional target variance over flow step' }, box);
+            grid = el('g', { class: 'chart-grid' }, svg);
+            axis = el('g', { class: 'chart-axis' }, svg);
+            ghost = el('path', { class: 'line', stroke: COLORS.ghost, 'stroke-width': 2 }, svg);
+            ghostLbl = el('text', { class: 'chart-label', 'font-size': 11 }, svg);
+            curve = el('path', { class: 'line', stroke: COLORS.ink, 'stroke-width': 2.5 }, svg);
+            peak = el('circle', { class: 'line-dot', r: 5, fill: COLORS.ours }, svg);
+            peakLbl = el('text', { class: 'chart-value' }, svg);
+            el('line', { class: 'chart-baseline', x1: m.left, x2: m.left + pw, y1: m.top + ph, y2: m.top + ph }, svg);
 
-        let yTickNodes = [];
+            [0, 0.25, 0.5, 0.75, 1].forEach(t => {
+                const x = m.left + t * pw;
+                const lbl = el('text', { x, y: m.top + ph + 16, 'text-anchor': 'middle' }, axis);
+                lbl.textContent = t;
+            });
+            const xl = el('text', { x: m.left + pw / 2, y: H - 4, 'text-anchor': 'middle', class: 'chart-label' }, svg);
+            xl.textContent = 'flow step τ';
+            const yl = el('text', { x: -(m.top + ph / 2), y: 12, transform: 'rotate(-90)', 'text-anchor': 'middle', class: 'chart-label' }, svg);
+            yl.textContent = 'Var(v | z(τ)) per dim';
+        }
 
         function niceTicks(max) {
             const raw = max / 4;
@@ -669,7 +756,9 @@
         }
 
         slider.addEventListener('input', render);
+        build();
         render();
+        onRelayout(() => { build(); render(); });
     }
 
     // ---------------------------------------------------------------------
@@ -697,9 +786,33 @@
     function groupedBars(container, cfg) {
         // Reserve an extra label row when groups carry a sub-label (e.g. episode counts).
         const hasSub = cfg.groups.some(g => g.sub);
-        const m = { top: 40, right: 12, bottom: hasSub ? 78 : 62, left: 48 };
-        const W = 800, H = 282 + m.bottom;
-        const pw = W - m.left - m.right, ph = H - m.top - m.bottom;
+        // Phones: drawn at on-screen width, legend and axis title wrap, the height follows the content.
+        const phone = phoneMQ.matches;
+        const m = phone ? { top: 40, right: 8, bottom: 0, left: 40 } : { top: 40, right: 12, bottom: hasSub ? 78 : 62, left: 48 };
+        const W = phone ? phoneWidth(container) : 800;
+        let H = 282 + m.bottom;
+
+        container.innerHTML = '';
+        const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': cfg.aria }, container);
+
+        // Legend
+        let lx = m.left, ly = 0;
+        cfg.series.forEach(s => {
+            const sw = el('rect', { x: lx, y: ly + 6, width: 12, height: 12, rx: 3, fill: s.color }, svg);
+            const t = el('text', { x: lx + 18, y: ly + 16, class: 'chart-label' }, svg);
+            t.textContent = s.label;
+            if (s.ours) t.setAttribute('style', 'font-weight:700;fill:#2c3e50');
+            const w = 18 + (t.getComputedTextLength() || s.label.length * 6.6);
+            if (phone && lx > m.left && lx + w > W - m.right) {
+                lx = m.left; ly += 18;
+                sw.setAttribute('x', lx); sw.setAttribute('y', ly + 6);
+                t.setAttribute('x', lx + 18); t.setAttribute('y', ly + 16);
+            }
+            lx += w + 22;
+        });
+        m.top += ly;
+
+        const pw = W - m.left - m.right, ph = phone ? 220 : H - m.top - m.bottom;
         const ys = v => m.top + (1 - v / 100) * ph;
         const base = m.top + ph;
         const k = cfg.series.length;
@@ -707,19 +820,6 @@
         const gap = 2;
         const barW = Math.min(24, (groupW * 0.72 - gap * (k - 1)) / k);
         const clusterW = k * barW + (k - 1) * gap;
-
-        container.innerHTML = '';
-        const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': cfg.aria }, container);
-
-        // Legend
-        let lx = m.left;
-        cfg.series.forEach(s => {
-            el('rect', { x: lx, y: 6, width: 12, height: 12, rx: 3, fill: s.color }, svg);
-            const t = el('text', { x: lx + 18, y: 16, class: 'chart-label' }, svg);
-            t.textContent = s.label;
-            if (s.ours) t.setAttribute('style', 'font-weight:700;fill:#2c3e50');
-            lx += 18 + (t.getComputedTextLength() || s.label.length * 6.6) + 22;
-        });
 
         const grid = el('g', { class: 'chart-grid' }, svg);
         const axis = el('g', { class: 'chart-axis' }, svg);
@@ -739,7 +839,7 @@
                 el('line', { x1: gx, x2: gx, y1: m.top, y2: base + (hasSub ? 40 : 26), stroke: '#ccc', 'stroke-width': 1 }, svg);
             }
             const lbl = el('text', { x: cx, y: base + 18, 'text-anchor': 'middle', class: 'chart-label' }, svg);
-            lbl.textContent = g.label;
+            lbl.textContent = phone ? g.label.replace(/ \u2013 /g, '\u2013') : g.label;
             if (g.summary) lbl.setAttribute('style', 'font-weight:700;fill:#333');
             if (g.sub) {
                 const sub = el('text', { x: cx, y: base + 34, 'text-anchor': 'middle', class: 'chart-label', 'font-size': 11, fill: '#888' }, svg);
@@ -760,13 +860,28 @@
                     g.tips[si] + '<br><span style="opacity:.75">' + cfg.groupName + ': ' + g.label + '</span>';
                 hit.addEventListener('pointerenter', e => { path.style.opacity = 0.8; showTooltip(html, e); });
                 hit.addEventListener('pointermove', moveTooltip);
-                hit.addEventListener('pointerleave', () => { path.style.opacity = ''; hideTooltip(); });
+                hit.addEventListener('pointerleave', e => { path.style.opacity = ''; if (!touchKeepsTip(e)) hideTooltip(); });
             });
         });
         el('line', { class: 'chart-baseline', x1: m.left, x2: m.left + pw, y1: base, y2: base }, svg);
 
         // x-axis title centered under the non-summary groups, with a hint for the difficulty direction
-        if (cfg.xLabel) {
+        if (cfg.xLabel && phone) {
+            // Centered under the whole plot, wrapped, with the hint on its own line.
+            const attrs = { x: m.left + pw / 2, y: base + (hasSub ? 40 : 26) + 20, 'text-anchor': 'middle', class: 'chart-label', style: 'font-weight:600;fill:#333' };
+            const lines = wrapText(svg, cfg.xLabel.split(' '), pw, attrs, 16);
+            let y = attrs.y + (lines.length - 1) * 16;
+            if (cfg.xHint) {
+                y += 16;
+                const hint = el('text', { x: attrs.x, y, 'text-anchor': 'middle', class: 'chart-label', style: 'fill:#888' }, svg);
+                hint.textContent = '(' + cfg.xHint + ' \u2192)';
+            }
+            H = y + 10;
+            svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        } else if (phone) {
+            H = base + (hasSub ? 40 : 26) + 10;
+            svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        } else if (cfg.xLabel) {
             const nMain = cfg.groups.filter(g => !g.summary).length;
             const x0 = m.left, x1 = m.left + nMain * groupW;
             const ty = H - 10;
@@ -792,6 +907,11 @@
     }
 
     function initRobocasaCharts() {
+        drawRobocasaCharts();
+        onRelayout(drawRobocasaCharts);
+    }
+
+    function drawRobocasaCharts() {
         const diff = document.getElementById('chart-difficulty');
         if (diff) {
             groupedBars(diff, {
