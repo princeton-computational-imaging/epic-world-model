@@ -15,7 +15,7 @@
     <meta property="og:description" content="A stochastic JEPA world model whose flow predictive variance guides exploration when the goal is out of sight. NeurIPS 2026.">
     <meta property="og:image" content="assets/images/teaser.webp">
 
-    <link rel="preload" href="static/css/styles.css?v=20261010c" as="style">
+    <link rel="preload" href="static/css/styles.css?v=20261015" as="style">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 
     <link rel="stylesheet" href="static/css/bulma.min.css">
@@ -23,7 +23,7 @@
     <link rel="stylesheet"
             href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-    <link rel="stylesheet" href="static/css/styles.css?v=20261010c">
+    <link rel="stylesheet" href="static/css/styles.css?v=20261015">
 
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
@@ -34,12 +34,13 @@
     <nav class="sticky-nav" id="sticky-nav">
         <a class="lab-logo nav-logo" href="https://robotics.princeton.edu" aria-label="Princeton Robotics"><img src="assets/images/logos/princeton_robotics.webp" alt="Princeton Robotics" width="149" height="22"></a>
         <div class="sticky-nav-inner">
-            <a href="#analysis" class="sticky-nav-link">Analysis</a>
+            <a href="#analysis" class="sticky-nav-link">Intuition</a>
             <a href="#summary" class="sticky-nav-link">Summary</a>
-            <a href="#robocasa" class="sticky-nav-link">RoboCasa</a>
-            <a href="#results" class="sticky-nav-link">Results</a>
+            <a href="#robocasa" class="sticky-nav-link">RoboCasa Results</a>
+            <a href="#results" class="sticky-nav-link">OGBench &amp; Other Results</a>
             <a href="#method" class="sticky-nav-link">Method</a>
             <a href="#theory" class="sticky-nav-link">Theory</a>
+            <a href="#ablations" class="sticky-nav-link">Ablations</a>
             <a href="#bibtex" class="sticky-nav-link">BibTeX</a>
         </div>
     </nav>
@@ -75,9 +76,9 @@
                                     <span>Paper</span>
                                 </a>
                                 </span>
-                                <!-- arXiv Link. TODO: add arXiv URL -->
+                                <!-- arXiv Link. -->
                                 <span class="link-block">
-                                <a href="#"
+                                <a href="https://arxiv.org/abs/2610.05996"
                                     class="external-link button is-normal is-rounded is-dark">
                                     <span class="icon">
                                         <i class="ai ai-arxiv"></i>
@@ -109,7 +110,6 @@
             <!-- Latent analysis -->
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <h2 class="title is-3" id="analysis">Explore Where Futures Disagree Under Goal Occlusion</h2>
                     <div class="results-figure" id="analysis-figure">
                         <div class="mesh-scene-tabs" id="analysis-toggle">
                             <button class="mesh-scene-tab active" data-ep="ep47" type="button">Episode 1</button>
@@ -119,9 +119,8 @@
                             <source src="assets/video/uncertainty_ep47.mp4" type="video/mp4">
                         </video>
                     </div>
-                    <h2 class="title is-3 analysis-title">Uncertainty Contracts as Exploration Finds the Goal</h2>
                     <div class="content has-text-justified">
-                        <p> Each dot is one sampled future, projected into a shared PCA space. At the first planning step the goal is out of view, the futures disagree, and the planner explores. As the goal comes into view the cloud contracts, disagreement drops, and the planner commits. Across 50 scenarios the closest sampled future has median cosine similarity 0.88 to the ground truth.</p>
+                        <p>Each point represents one predicted future, projected into a shared PCA space. Under high uncertainty, the futures are more spread out. In early planning steps when the goal is not in view, the future directions disagree, and the EpicWorldModel favors exploration. As the goal comes into view the future predictions collapse, disagreement drops, and the planner commits.</p>
                     </div>
                 </div>
             </div>
@@ -132,8 +131,11 @@
                     <div class="teaser-figure">
                         <img src="assets/images/teaser_transparent.webp" alt="EpicWorldModel overview: training a stochastic predictor, inference with uncertainty, and execution in a RoboCasa kitchen" class="teaser-image figure-transparent">
                     </div>
+                    <h2 class="title is-3" id="analysis">Explore Where Futures Disagree Under Goal Occlusion</h2>
                     <div class="content has-text-justified">
-                        <p>A robot is asked to navigate to a fridge that is initially out of view. A deterministic world model memorizes the location of the fridge from training data and hallucinates it at inference, even when the true location differs. EpicWorldModel instead maintains a distribution over plausible futures. Where these futures disagree, the uncertainty is high and the planner explores. Once the goal is in view, the futures agree and the planner commits to reaching it.</p>
+                        <p>Assume a simple scenario: A robot is deployed in an unkown home and asked to navigate to a fridge that is initially out of view. A <b>deterministic latent world model</b> memorizes the location of the fridge from training data and <b>commits early to a halucinated direction</b> at inference time, even when the true location differs. <br><br>
+                            
+                        <b>EpicWorldModel instead maintains a distribution over plausible futures</b>. Where these futures disagree, the uncertainty is high and the planner explores different possibilities. Once the goal is partially in view, the futures agree and the planner commits to reaching it.</p>
                     </div>
                 </div>
             </div>
@@ -146,9 +148,9 @@
             <!-- Abstract. -->
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <h2 class="title is-3" id="summary">Summary</h2>
+                    <!-- <h2 class="title is-3" id="summary">Summary</h2> -->
                     <div class="content has-text-justified">
-                    <p>Latent world models based on Joint-Embedding Predictive Architecture (JEPA) are deterministic by design. While successful in fully observable scenarios, this paradigm breaks down when past observations and actions lead to multiple plausible futures, e.g., due to occlusion. We introduce <i>EpicWorldModel</i>, a framework to train stochastic JEPAs for environments and tasks with inherent uncertainty under partial observability. We jointly train the EpicWorldModel predictor with its latent representation space to directly predict multiple potential future states using a flow-matching objective, when the goal-relevant scene content is absent from the conditioning history. We show that flow predictive variance, motivated by its relation to an upper bound on predictive entropy, serves as a useful exploration guidance for planning. By incorporating this uncertainty signal into Cross-Entropy Method (CEM)-based planning, our approach balances goal-reaching with exploration of uncertain regions where occluded goals are most likely to be located. We demonstrate the effectiveness of EpicWorldModel through a series of latent planning experiments with the best or on-par performance across tasks, showing up to 22% empirical improvement in success rate over LeWorldModel.</p>
+                    <p><b><i>Summary</i></b> Latent world models based on Joint-Embedding Predictive Architecture (JEPA) are deterministic by design. While successful in fully observable scenarios, this paradigm breaks down when past observations and actions lead to multiple plausible futures, e.g., due to occlusion. We introduce <i>EpicWorldModel</i>, a framework to train stochastic JEPAs for environments and tasks with inherent uncertainty under partial observability. We jointly train the EpicWorldModel predictor with its latent representation space to directly predict multiple potential future states using a flow-matching objective, when the goal-relevant scene content is absent from the conditioning history. We show that flow predictive variance, motivated by its relation to an upper bound on predictive entropy, serves as a useful exploration guidance for planning. By incorporating this uncertainty signal into Cross-Entropy Method (CEM)-based planning, our approach balances goal-reaching with exploration of uncertain regions where occluded goals are most likely to be located. We demonstrate the effectiveness of EpicWorldModel through a series of latent planning experiments with the best or on-par performance across tasks, showing up to 22% empirical improvement in success rate over LeWorldModel.</p>
                     </div>
                 </div>
             </div>
@@ -157,10 +159,7 @@
             <!-- RoboCasa -->
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <h2 class="title is-3" id="robocasa">Finding the Fridge in RoboCasa</h2>
-                    <div class="content has-text-justified">
-                        <p>In RoboCasa NavigateKitchen, a mobile manipulator is asked to <i>"navigate to the fridge"</i> in unseen kitchen layouts. In the episodes below, the fridge starts outside the field of view or occluded by cabinets and counters. Guided by the uncertainty \(\mathcal U\), the robot first turns and moves toward unobserved regions of the kitchen, then commits to the goal once the fridge becomes visible.</p>
-                    </div>
+                    <h2 class="title is-3" id="robocasa">RoboCasa Kitchens: Planning Under Partial Observability</h2>
 
                     <!-- RoboCasa rollout videos (WorldFlow3D scene carousel: 1x4 row on desktop, swipeable below 1024px) -->
                     <div class="scene-carousel-wrapper">
@@ -198,15 +197,19 @@
                     </div>
                     </div>
 
-                    <div class="content has-text-justified" style="margin-top: 1.5rem;">
-                        <p><b>EpicWM (FM)</b> and <b>EpicWM (iMF)</b> denote EpicWorldModel trained with the flow matching and iMeanFlow objectives, and \(\beta\) weights the exploration bonus. We compare against the deterministic LeWorldModel (LeWM), also with 3&times; more planning candidates (LeWM 3&times;). Two experiments vary how much of the goal is initially visible. First, we vary the robot's starting distance to the fridge, which correlates with initial goal visibility. With the same planning budget, the stochastic predictor alone (\(\beta=0\)) already outperforms deterministic LeWorldModel, and giving LeWorldModel 3&times; more planning candidates helps at short range but not at larger distances. The bonus helps most at long range, where the goal is hidden.</p>
+                    <div class="content has-text-justified">
+                        <p>In RoboCasa NavigateKitchen, a mobile manipulator is asked to <i>"navigate to the fridge"</i> in unseen kitchen layouts. In the episodes below, the fridge starts outside the field of view or occluded by cabinets and counters. Guided by the uncertainty \(\mathcal U\), the robot first turns and moves toward unobserved regions of the kitchen, then commits to the goal once the fridge becomes visible.</p>
                     </div>
-                    <div class="figure-box"><div class="line-chart" id="chart-difficulty"></div></div>
 
+                    <div class="figure-box"><div class="line-chart" id="chart-difficulty"></div></div>
+                    <div class="content has-text-justified" style="margin-top: 1.5rem;">
+                        <p><b>EpicWM (FM)</b> and <b>EpicWM (iMF)</b> denote EpicWorldModel trained with the flow matching and iMeanFlow objectives respectively, and \(\beta\) weights the exploration bonus. We compare against the deterministic LeWorldModel (LeWM), also with 3&times; more planning candidates (LeWM 3&times;). Two experiments vary how much of the goal is initially visible. First, we vary the robot's starting distance to the fridge, which correlates with initial goal visibility. With the same planning budget, the stochastic predictor alone (\(\beta=0\)) already outperforms deterministic LeWorldModel, and giving LeWorldModel 3&times; more planning candidates helps at short range but not at larger distances. The bonus helps most at long range, where the goal is hidden.</p>
+                    </div>
+
+                    <div class="figure-box"><div class="line-chart" id="chart-visibility"></div></div>
                     <div class="content has-text-justified" style="margin-top: 1.5rem;">
                         <p>Second, we measure the fraction of the fridge visible in the first observation. When the goal is initially mostly hidden, exploration turns 1 of 6 successes into 5 of 6. When the goal is fully visible, the bonus is unnecessary.</p>
                     </div>
-                    <div class="figure-box"><div class="line-chart" id="chart-visibility"></div></div>
                 </div>
             </div>
             <!--/ RoboCasa -->
@@ -214,7 +217,7 @@
             <!-- Benchmark Results -->
             <div class="columns is-centered has-text-centered">
                 <div class="column is-four-fifths">
-                    <h2 class="title is-3" id="results">Planning Under Partial Observability</h2>
+                    <h2 class="title is-3" id="results">OGBench & Other Results</h2>
                     <div class="content has-text-justified">
                         <p>We evaluate EpicWorldModel on five tasks with restricted fields of view: Visual PointMaze Giant, Visual AntMaze Giant and Visual Scene from OGBench, Car Racing from Gymnasium, and LabMaze from DMLab. We compare against goal-conditioned RL (GCIQL, GCIVL) and latent world models (PLDM, DINO-WM, LeWorldModel).</p>
                     </div>
@@ -389,6 +392,6 @@
         </div>
     </footer>
 
-    <script src="static/js/main.js?v=20261010c"></script>
+    <script src="static/js/main.js?v=20261015"></script>
 </body>
 </html>

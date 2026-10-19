@@ -621,7 +621,8 @@ pre code {
    Responsive (WorldFlow3D breakpoints)
    ========================================================================== */
 
-@media screen and (max-width: 1023px) {
+/* Hidden where the centered nav links would run into it */
+@media screen and (max-width: 1119px) {
   .nav-logo {
     display: none;
   }

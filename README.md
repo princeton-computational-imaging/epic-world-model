@@ -27,5 +27,5 @@ matching `scene-dot`, and create its poster with
 
 ## TODO
 
-- arXiv and code links (the `href="#"` buttons in the hero)
+- Code link (the `href="#"` button in the hero)
 - personal page for Bowen Feng
