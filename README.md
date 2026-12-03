@@ -24,7 +24,3 @@ with first-frame posters in `assets/images/posters/`. They use the WorldFlow3D s
 and a swipeable carousel below 1024px. To add a video, copy one `scene-carousel-item` block in `index.html`, add a
 matching `scene-dot`, and create its poster with
 `ffmpeg -i assets/video/NAME.mp4 -frames:v 1 -f image2pipe -vcodec png - | cwebp -q 80 -o assets/images/posters/NAME.webp -- -`.
-
-## TODO
-
-- Code link: the greyed-out "Code (soon)" button in the hero is a `<span class="... is-soon">`; turn it back into an `<a href="...">` and drop `is-soon` once the code is public
