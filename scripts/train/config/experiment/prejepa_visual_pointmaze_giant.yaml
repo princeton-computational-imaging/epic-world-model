@@ -1,0 +1,10 @@
+# @package _global_
+# PREJEPA on visual_pointmaze_giant.
+#
+# Usage:
+#   python scripts/train/prejepa.py +experiment=prejepa_visual_pointmaze_giant
+
+dataset_name: visual_pointmaze/visual_giant_navigate_train.h5
+frameskip: 5
+
+output_model_name: visual_pointmaze_giant_prejepa

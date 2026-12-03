@@ -1,0 +1,26 @@
+# Hybrid planning objective: latent GoalMSE + lambda * BasePoseCost.
+#
+# Fix for the closed-loop NavigateKitchen failure: the frozen-DINOv3
+# meanpatch GoalMSE latent saturates beyond ~1.5-2 m, so CEM is captured by
+# yaw-spin view-matching and the base never drives toward the goal pose.
+# BasePoseCost adds a far-range directional signal by dead-reckoning the
+# planned base-velocity commands to a predicted final base pose and scoring
+# its metric distance (+ yaw) to goal_proprio.
+#
+# lambda_basepose choice: the meanpatch GoalMSE plateaus at ~12.3 (far-bin
+# mean, stats_pretrained.json / dinov3s_meanpatch); the base term at ~2 m is
+# ~2.0 m; lambda * 2.0 ~= plateau/2 ~= 6.15 -> lambda ~= 3.0. Beyond 2 m the
+# latent is flat while the linear base term keeps a constant per-metre pull.
+#
+# Override lambda at the CLI, e.g.:
+#   objective=goal_mse_basepose objective.lambda_basepose=5.0
+#
+# s_xy / s_yaw are calibrated against recorded demos (body-frame velocity
+# integration; per-step yaw residual RMS 0.003 rad, endpoint err ~0.45 m over
+# 1-5 m paths). action_block must match plan_config.action_block (5).
+_target_: stable_worldmodel.planning.make_goal_mse_basepose
+lambda_basepose: 3.0
+s_xy: 0.03202
+s_yaw: 0.06206
+yaw_weight: 0.5
+action_block: 5

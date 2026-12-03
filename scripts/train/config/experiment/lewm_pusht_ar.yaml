@@ -1,0 +1,18 @@
+# @package _global_
+# LeWM on PushT — deterministic (autoregressive) predictor.
+#
+# Usage:
+#   python scripts/train/lewm.py +experiment=lewm_pusht_ar
+
+defaults:
+  - override /data: pusht
+  - _self_
+
+output_model_name: pusht_lewm_ar
+
+wandb:
+  enabled: true
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: pusht-ar-run1

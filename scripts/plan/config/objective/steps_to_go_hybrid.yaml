@@ -1,0 +1,15 @@
+# Hybrid: lambda_goal_mse * GoalMSE + lambda_steps * StepsToGoCost.
+#
+# Keeps GoalMSE's sharp terminal-homing gradient (within-1 m rho 0.83) and adds
+# the learned temporal-distance term. NOTE the terms are on different scales —
+# GoalMSE is a squared-L2 in projector space (far-bin plateau ~O(10)) while
+# StepsToGoCost is normalized to [0, 1] — so lambda_steps must be scaled up to
+# balance them at the range where the base term should dominate; tune per eval.
+#
+# See steps_to_go.yaml for the go/no-go caveat (held-out long-range rho 0.34).
+_target_: stable_worldmodel.planning.make_steps_to_go_hybrid
+head_dir: ${oc.env:STEPS_TO_GO_HEAD_DIR}
+lambda_goal_mse: 1.0
+lambda_steps: 10.0
+aggregation: mean_last_half
+H_skip: 0

@@ -1,0 +1,13 @@
+# @package _global_
+# LeWM on RoboCasa NavigateKitchen (target) — flow-matching predictor.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_robocasa_nav_kitchen_target_fm
+
+defaults:
+  - override /data: robocasa_nav_kitchen_target
+  - _self_
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-fm-run1

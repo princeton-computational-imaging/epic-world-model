@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for the FM LabMaze Large-Far-Uniform LE-WM checkpoint.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name labmaze_large_far_uniform \
+#       +experiment=labmaze_large_far_uniform_fm policy=<ckpt>
+
+output:
+  filename: labmaze_large_far_uniform_fm_results.txt

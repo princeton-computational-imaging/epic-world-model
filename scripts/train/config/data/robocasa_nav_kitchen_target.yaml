@@ -1,0 +1,26 @@
+dataset:
+  num_steps: ${eval:'${wm.num_preds} + ${wm.history_size}'}
+  # robocasa control is 20 Hz -> 0.25 s per model step; with the
+  # default wm.history_size=3 + wm.num_preds=1 (num_steps=4), a span
+  # of 4*5=20 raw steps comfortably fits the min episode length of 90.
+  frameskip: 5
+  # Set ROBOCASA_DATA_ROOT to the folder holding the NavigateKitchen HDF5s.
+  name: ${oc.env:ROBOCASA_DATA_ROOT}/NavigateKitchen/target/navigate_kitchen.hdf5
+  format: robocasa_hdf5  # explicit dispatch (also auto-detected)
+  # robot0_agentview_left / robot0_agentview_right / robot0_eye_in_hand
+  # are the three camera streams stored in the file.
+  camera: robot0_agentview_left
+  # null loads the full 12-D continuous action:
+  # [eef_pos(3), eef_rot(3), gripper(1), base(3), torso(1), mode(1)]
+  # Kept 12-D here so the `*_full_*` control-arm presets stay reproducible;
+  # use the `robocasa_nav_kitchen_target_nav` data config for the base-only
+  # [7, 8, 9] action (pair with env `action_dims: [7, 8, 9]` or
+  # `compact_base_action: true` at eval).
+  action_dims: null
+  keys_to_load:
+    - pixels
+    - action
+    - proprio
+  keys_to_cache:
+    - action
+    - proprio

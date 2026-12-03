@@ -1,0 +1,24 @@
+# Exploration-aware objective.
+# Scores K stochastic rollout draws per candidate: per-draw final-step
+# goal cost averaged over draws, minus disagreement_weight times a
+# disagreement signal across draws.
+#
+# The defaults below (n_samples=1, disagreement_weight=0.0) are valid
+# as shipped: with weight 0 the disagreement term is skipped entirely
+# and the cost reduces to the plain (z-scored) goal cost.
+#
+# To enable the disagreement bonus, set disagreement_weight != 0 AND
+# n_samples >= 2. 'final_var' with n_samples < 2 is rejected at
+# construction time (unbiased variance over a single draw is NaN);
+# 'pairwise_dist' with n_samples=1 is accepted but identically zero.
+#
+# The rollout must fold the same K draws into the sample axis.
+# eval_wm.py does this automatically: with n_samples > 1 it scores the
+# model through planning.ExploringCostEvaluator, which takes its fold
+# from n_samples below. Setting the model's own n_flow_samples
+# (+policy_overrides.n_flow_samples=K) to the same value is equivalent.
+_target_: stable_worldmodel.planning.ExplorationCost
+n_samples: 1
+disagreement_weight: 0.0
+disagreement_signal: final_var
+normalize: zscore

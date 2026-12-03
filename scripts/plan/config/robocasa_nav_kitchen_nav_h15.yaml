@@ -1,0 +1,30 @@
+# Same nav-only (3-D mobile-base action) setup as
+# `robocasa_nav_kitchen_nav`, but widens the planning horizon from 5 to
+# 15 MPC steps. `receding_horizon: 5` and `action_block: 5` are kept as
+# inherited, so this only grows the CEM search space to
+# `horizon * action_block * action_dim = 15*5*3 = 225` parameters per
+# plan — still smaller than the original 12-D/horizon-5 preset's 300 —
+# while the planner's raw-env-step lookahead grows from 25 (5*5) to 75
+# (15*5). This directly targets a horizon mismatch:
+# episodic goals sit
+# 100-250 env steps away but the planner previously only looked 25
+# steps ahead.
+#
+# eval_wm.py asserts `horizon * action_block <= eval_budget`;
+# 15*5 = 75 <= 250 (eval.eval_budget, inherited), so this is valid.
+#
+# Requires the robocasa venv (robosuite + robocasa deps) — see
+# docs/guides/robocasa.md.
+#
+# Example command:
+#   uv run python scripts/plan/eval_wm.py \
+#     --config-name robocasa_nav_kitchen_nav_h15 policy=random
+
+defaults:
+  - robocasa_nav_kitchen_nav
+  - _self_
+
+plan_config:
+  horizon: 15
+
+tag: robocasa_nav_kitchen_nav_h15

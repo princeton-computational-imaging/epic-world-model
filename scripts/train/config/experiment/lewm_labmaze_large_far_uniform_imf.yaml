@@ -1,0 +1,30 @@
+# @package _global_
+# LeWM on swm/LabMaze-Large-Far-v0 (uniform walls) — iMeanFlow predictor.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_labmaze_large_far_uniform_imf
+
+defaults:
+  - override /data: labmaze_large_far_uniform
+  - _self_
+
+output_model_name: labmaze_large_far_uniform_lewm_imf
+
+predictor:
+  type: imf
+  p_mean: -0.4
+  p_std: 1.0
+  data_proportion: 0.5
+  norm_p: 1.0
+  norm_eps: 0.01
+  aux_v_weight: 1.0
+  use_adp_loss: false
+  dropout: 0.0
+  emb_dropout: 0.0
+
+wandb:
+  enabled: true
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: labmaze-uniform-imf-run1

@@ -1,0 +1,19 @@
+# Train-time validation set for ``swm/LabMaze-Large-Far-v0`` (uniform
+# wall color). Mirrors ``labmaze_far_val.yaml`` but uses the uniform
+# env / dataset, with the same disjoint maze.seed slice (4096).
+#
+# Usage:
+#   python scripts/data/collect_labmaze.py --config-name labmaze_uniform_val
+#
+# Output: ``$STABLEWM_HOME/datasets/labmaze/bfs_large_far_v0_val/``
+# Merge shards afterwards with ``swm merge``.
+
+defaults:
+  - labmaze
+  - _self_
+
+env_name: swm/LabMaze-Large-Far-v0
+dataset_name: labmaze/bfs_large_far_v0_val
+seed: 4096
+num_traj: 5000
+num_shards: 2

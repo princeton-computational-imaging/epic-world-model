@@ -1,0 +1,10 @@
+# @package _global_
+# Eval preset for the deterministic (AR) VisualHumanoidMaze-Giant LE-WM
+# checkpoint. No exploration — the AR predictor is deterministic.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name visual_humanoidmaze_giant \
+#       +experiment=visual_humanoidmaze_giant_ar policy=<ckpt>
+
+output:
+  filename: visual_humanoidmaze_giant_ar_results_goalstep25_evalbud50.txt

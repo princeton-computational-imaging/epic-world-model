@@ -1,0 +1,12 @@
+# @package _global_
+# GCIVL on visual_scene.
+#
+# Usage:
+#   python scripts/train/gcivl.py +experiment=gcivl_visual_scene
+
+dataset_name: visual_scene/visual-scene-noisy-v0.h5
+frameskip: 5
+dinowm:
+  action_dim: 5
+
+output_model_name: visual_scene_gcivl

@@ -1,0 +1,44 @@
+defaults:
+  - launcher: local
+  - solver: cem
+  - objective: goal_mse
+  - _self_
+
+world:
+  env_name: swm/CarRacing-v0
+  num_envs: ${eval.num_eval}
+  max_episode_steps: ??? # set at runtime in eval_wm.py
+  goal_conditioned: false
+
+dataset:
+  stats: ${eval.dataset_name}
+  keys_to_cache:
+    - action
+    - proprio
+
+seed: 42
+policy: random # ckpt name or random
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  action_block: 5
+
+# evaluation from dataset (replay heuristic trajectories)
+eval:
+  num_eval: 50
+  goal_offset_steps: 25
+  eval_budget: 50
+  img_size: 96
+  dataset_name: car_racing/heuristic_v0/combined_filtered.h5
+  callables:
+    # CarRacing has no maze layout, but the track shape depends on the
+    # env's reset seed. Re-set the car body state to the dataset's start
+    # frame.
+    - method: set_state_from_proprio
+      args:
+        proprio:
+          value: proprio
+
+output:
+  filename: car_racing_filtered_results.txt

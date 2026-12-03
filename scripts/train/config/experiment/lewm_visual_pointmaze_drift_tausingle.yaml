@@ -1,0 +1,26 @@
+# @package _global_
+# LeWM on VisualPointMaze — drifting predictor, single-tau ablation.
+# Removes multi-scale aggregation as a confounder for convergence
+# analysis. Companion to lewm_visual_pointmaze_drift (multi-tau baseline)
+# and lewm_visual_pointmaze_drift_tauwide.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py \
+#     +experiment=lewm_visual_pointmaze_drift_tausingle
+
+defaults:
+  - override /data: visual_pointmaze
+  - _self_
+
+output_model_name: visual_pointmaze_lewm_drift_tausingle
+
+predictor:
+  type: drift
+  taus: [0.1]
+
+wandb:
+  enabled: true
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: visual_pointmaze-drift-tausingle-run1

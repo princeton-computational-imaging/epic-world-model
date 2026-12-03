@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for PREJEPA on visual_pointmaze_giant.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name visual_pointmaze_giant \
+#       +experiment=visual_pointmaze_giant_prejepa policy=<ckpt>
+
+output:
+  filename: visual_pointmaze_giant_prejepa_results.txt

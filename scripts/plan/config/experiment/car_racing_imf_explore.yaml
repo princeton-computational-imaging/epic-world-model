@@ -1,0 +1,24 @@
+# @package _global_
+# Eval preset for the iMeanFlow CarRacing LE-WM checkpoint with exploration-
+# aware CEM. iMF defaults to 1-NFE inference; bump exploration.n_flow_steps
+# to use Euler over the average-velocity field.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name car_racing \
+#       +experiment=car_racing_imf_explore policy=<ckpt>
+
+defaults:
+  - override /objective: exploration
+  - _self_
+
+output:
+  filename: car_racing_imf_explore_results.txt
+
+# Exploration objective knobs (ExplorationCost). The original runs used
+# n_flow_steps: 1 (flow Euler steps); that is a model setting and is not
+# set by this preset.
+objective:
+  n_samples: 5
+  disagreement_weight: 0.08
+  disagreement_signal: pairwise_dist
+  normalize: zscore

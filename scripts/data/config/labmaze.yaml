@@ -1,0 +1,39 @@
+# LabMaze training collection with the BFS shortest-path expert on the
+# gradient-wall large-far maze. Runs locally by default; add
+# `launcher=slurm_cpu` for a SLURM sweep.
+
+defaults:
+  - _self_
+  - launcher/local
+
+hydra:
+  output_subdir: null
+  mode: MULTIRUN
+  run:
+    dir: .
+
+env_name: swm/LabMaze-Large-Far-Gradient-v0
+cache_dir: null
+dataset_name: labmaze/bfs_large_far_gradient_v0
+
+world:
+  num_envs: 8
+  max_episode_steps: 600
+  image_shape: [96, 96]
+  goal_conditioned: true
+
+policy:
+  action_noise_p: 0.1
+
+seed: 3072
+num_traj: 50000
+num_shards: 10
+
+# Resample maze layout and visuals on every reset.
+options:
+  variation:
+    - maze.seed
+    - visual.bg_color
+    - visual.floor_color
+    - visual.wall_color
+    - visual.goal_color

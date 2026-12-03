@@ -1,0 +1,33 @@
+# @package _global_
+# LeWM-FM on RoboCasa NavigateKitchen (target split) — iMeanFlow
+# predictor (one-step at rollout: ~10x cheaper planning than the
+# 10-step flow predictor).
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_robocasa_nav_kitchen_target_imf
+
+defaults:
+  - override /data: robocasa_nav_kitchen_target
+  - _self_
+
+predictor:
+  type: imf
+  p_mean: -0.4
+  p_std: 1.0
+  data_proportion: 0.5
+  norm_p: 1.0
+  norm_eps: 0.01
+  aux_v_weight: 1.0
+  use_adp_loss: false
+  dropout: 0.0
+  emb_dropout: 0.0
+
+model:
+  # canonical 1-NFE iMeanFlow inference (per the lewm_fm.yaml note:
+  # 10 for flow, 1 for one-step predictors). Only affects rollout —
+  # training never reads n_flow_steps.
+  n_flow_steps: 1
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-imf-run1

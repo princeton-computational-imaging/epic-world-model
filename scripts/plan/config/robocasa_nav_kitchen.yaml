@@ -1,0 +1,120 @@
+# Episodic (non-dataset) evaluation of `swm/RoboCasaNavigateKitchen-v0`
+# in the RoboCasa MuJoCo kitchen sim: env-native resets, the env samples
+# its own goal at each reset, and success is read from the env's
+# `terminated` flag (`eval.mode: episodic` -> `World.evaluate(episodes=
+# ...)`, see `World._evaluate`). The RoboCasa NavigateKitchen dataset has
+# no recorded scene/goal metadata, so the dataset-replay path the other
+# presets use (`world.evaluate(dataset=...)`) is not available here.
+#
+# Requires the robocasa venv (robosuite + robocasa deps) — see
+# docs/guides/robocasa.md.
+#
+# Example commands:
+#   uv run python scripts/plan/eval_wm.py --config-name robocasa_nav_kitchen policy=random
+#   uv run python scripts/plan/eval_wm.py --config-name robocasa_nav_kitchen policy=robocasa_nav_kitchen_target_lewm_fm
+
+defaults:
+  - launcher: local
+  - solver: cem
+  - objective: goal_mse
+  - _self_
+
+world:
+  env_name: swm/RoboCasaNavigateKitchen-v0
+  # robocasa sims are heavy (single-process EnvPool); episodic mode
+  # auto-resets and round-robins `eval.num_eval` episodes across a small
+  # pool instead of needing num_envs == num_eval like dataset-mode does.
+  num_envs: 4
+  max_episode_steps: ??? # set at runtime in eval_wm.py
+  goal_conditioned: true
+  # Base-only (3-D) world models: use the `robocasa_nav_kitchen_nav`
+  # preset (world/dataset `action_dims: [7, 8, 9]`). The env's
+  # `compact_base_action: true` is shorthand for the same reduced
+  # action space.
+  #
+  # Controlled-start distance (metres) for the success-vs-start-distance
+  # sweep. `null` (default) keeps the native NavigateKitchen start (~3-5 m
+  # to goal). Set e.g. `world.start_distance=1.5` to teleport the base at
+  # reset onto the [native_start -> goal] segment at that distance from the
+  # goal, facing the goal (see RoboCasaNavigateKitchenEnv.start_distance).
+  # Forwarded through World(**cfg.world) -> gym.make. The ACHIEVED distance
+  # (after collision bisection) is logged and stored in
+  # info['start_distance_achieved'].
+  start_distance: null
+  # Orientation-controlled POMDP start (opt-in; DEGREES; requires
+  # `start_distance`). When non-null, the controlled docking-ray start keeps
+  # its collision-resolved POSITION (`start_distance` behind the goal on the
+  # docking ray) but rotates the final heading by this many degrees off the
+  # docking heading. At |offset| >= 90 the goal fixture starts outside the
+  # camera FOV (in_fov_frac ~ 0) so the hidden variable is the goal DIRECTION
+  # and the required behavior is scan-then-home. The applied offset is logged
+  # (`[start_yaw_offset] requested=.. applied=..`) and stored in
+  # info['start_yaw_offset_applied']; the initial goal-fixture visibility at
+  # the rotated start is measured and stored in info['start_in_fov_frac'].
+  # `null` (default) uses the plain docking heading. See
+  # RoboCasaNavigateKitchenEnv._apply_controlled_start.
+  start_yaw_offset: null
+  # Controlled-OCCLUSION start (opt-in; requires `start_distance` set as the
+  # ring radius). When `occlusion_target` is non-null, the base is teleported
+  # at reset to a collision-free pose on the `start_distance` ring around the
+  # goal whose raycast goal-fixture occlusion is closest to `occlusion_target`
+  # (any within `occlusion_tol` accepted; else nearest). Selection is
+  # deterministic per reset seed (fixed candidate rng). The achieved occlusion
+  # is logged (`[occlusion_start] ...`) and stored in
+  # info['occlusion_achieved']. `null` (default) disables it. See
+  # RoboCasaNavigateKitchenEnv._apply_controlled_occlusion_start.
+  occlusion_target: null
+  occlusion_tol: 0.1
+  occlusion_n_candidates: 16
+  occlusion_n_points: 200
+
+dataset:
+  stats: ${eval.dataset_name}
+  format: robocasa_hdf5 # explicit dispatch (also auto-detected)
+  keys_to_cache:
+    - action
+    - proprio
+
+seed: 42
+policy: random # ckpt name or random
+
+# Plan-time overrides of the loaded world model's construction kwargs
+# (dotted keys -> load_pretrained extra_args -> config.json before
+# hydra.instantiate). Empty by default (no override). Examples:
+#   +policy_overrides.n_flow_samples=5  # enable exploration K-draw fold
+#   +policy_overrides.n_flow_steps=5    # cheaper fm flow integration
+policy_overrides: {}
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  # Must equal the training frameskip (5) for
+  # robocasa_nav_kitchen_target checkpoints.
+  action_block: 5
+
+# episodic evaluation (env-native resets/goals; no scene-replay dataset)
+eval:
+  mode: episodic
+  num_eval: 20
+  # Unused in episodic mode (no dataset-driven goal offset) — kept for
+  # schema parity with the dataset-mode presets.
+  goal_offset_steps: 0
+  eval_budget: 250
+  img_size: 224
+  # Set ROBOCASA_DATA_ROOT to the folder holding the NavigateKitchen HDF5s.
+  dataset_name: ${oc.env:ROBOCASA_DATA_ROOT}/NavigateKitchen/target/navigate_kitchen.hdf5
+
+tag: robocasa_nav_kitchen
+
+output:
+  filename: ${tag}_results.txt
+  # Optional `+output.dir=<path>` redirects the videos + results file
+  # (default: the loaded checkpoint's parent dir, which concurrent eval
+  # arms against one shared checkpoint would overwrite). An absolute path
+  # is used as-is (e.g. one per-run dir per arm); a relative one resolves
+  # under $STABLEWM_HOME/checkpoints. Deliberately not declared here so
+  # the `+output.dir=` launcher form works for every preset.
+
+decoder:
+  checkpoint: null        # path or HF id of trained decoder
+  n_visualized_samples: 1 # >1 only meaningful for LeWM_FM

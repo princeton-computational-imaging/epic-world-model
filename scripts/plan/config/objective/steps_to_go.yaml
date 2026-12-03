@@ -1,0 +1,27 @@
+# Learned steps-to-go temporal-distance planning cost (VIP / search-on-
+# replay-buffer style). Scores the world model's predicted rollout latents
+# against the goal latent with a trained MLP head D(z_pred, z_goal) that
+# regresses steps-to-go from projector-space DINOv3 latents.
+#
+# Motivation: the frozen-DINOv3 latent GoalMSE saturates beyond ~1.5-2 m;
+# temporal distance from demos is monotone at closer ranges and pushes
+# cross-scene pairs to a ceiling (negatives labelled 1.0 in training).
+#
+# LATENT SPACE: the head is trained in the ar_dino3 PROJECTOR space (the space
+# predicted_emb / goal_emb live in), so it costs predicted rollout latents
+# directly. See head_dir/config.json (feature_spec.latent_space = projector).
+#
+# CAVEAT (go/no-go): held-out long-range (>150 step) Spearman rho = 0.34 < 0.4
+# target (see head_dir/config.json metrics_val). The cross-scene confound the
+# diagnostics flagged caps long-range generalization to unseen kitchens, so
+# this cost is NOT expected to fix the 3-5 m closed-loop regime on its own; it
+# is on par with GoalMSE's beyond-1m rho (0.31). Kept as a documented,
+# reusable, tested artifact. Prefer the base-pose term (goal_mse_basepose) for
+# far-range direction.
+#
+# aggregation: mean over the last half of the predicted horizon (default) so
+# the whole tail must approach the goal; 'final' | 'min' | 'mean' also valid.
+_target_: stable_worldmodel.planning.StepsToGoCost
+head_dir: ${oc.env:STEPS_TO_GO_HEAD_DIR}
+aggregation: mean_last_half
+H_skip: 0

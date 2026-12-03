@@ -1,0 +1,10 @@
+# @package _global_
+# Eval preset for the deterministic (AR) VisualScene LE-WM checkpoint.
+# No exploration — the AR predictor is deterministic.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name visual_scene \
+#       +experiment=visual_scene_ar policy=<ckpt>
+
+output:
+  filename: visual_scene_ar_results_goalstep25_evalbud50.txt

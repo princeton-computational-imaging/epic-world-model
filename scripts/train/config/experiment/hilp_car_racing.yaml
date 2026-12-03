@@ -1,0 +1,12 @@
+# @package _global_
+# HILP on car_racing.
+#
+# Usage:
+#   python scripts/train/hilp.py +experiment=hilp_car_racing
+
+dataset_name: car_racing/heuristic_v0/combined.h5
+frameskip: 5
+dinowm:
+  action_dim: 3
+
+output_model_name: car_racing_hilp

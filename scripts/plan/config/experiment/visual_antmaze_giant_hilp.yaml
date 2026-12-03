@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for HILP on visual_antmaze_giant.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name visual_antmaze_giant \
+#       +experiment=visual_antmaze_giant_hilp policy=<ckpt>
+
+output:
+  filename: visual_antmaze_giant_hilp_results.txt

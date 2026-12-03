@@ -1,0 +1,42 @@
+# CarRacing training collection with the heuristic vision policy (v0).
+# Runs locally by default; add `launcher=slurm_cpu` for a SLURM sweep.
+
+defaults:
+  - _self_
+  - launcher/local
+
+hydra:
+  output_subdir: null
+  mode: MULTIRUN
+  run:
+    dir: .
+
+env_name: swm/CarRacing-v0
+cache_dir: null
+dataset_name: car_racing/heuristic_v0
+
+world:
+  num_envs: 8
+  max_episode_steps: 500
+  image_shape: [96, 96]
+  goal_conditioned: false
+
+policy:
+  _target_: stable_worldmodel.envs.car_racing.HeuristicCarRacingPolicy
+  gas: 0.3
+  brake: 0.1
+  brake_steer_thresh: 0.6
+  steer_gain: 0.05
+  action_noise: 0.05
+
+seed: 3072
+num_traj: 2000
+num_shards: 4
+
+# Sample new visual variations on every reset; track seed varies via the
+# gym reset seed so each episode lives on a unique track.
+options:
+  variation:
+    - visual.bg_color
+    - visual.grass_color
+    - visual.road_color

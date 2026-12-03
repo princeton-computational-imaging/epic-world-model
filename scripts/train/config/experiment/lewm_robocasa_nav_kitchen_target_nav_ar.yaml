@@ -1,0 +1,32 @@
+# @package _global_
+# LeWM on RoboCasa NavigateKitchen (target, nav-only actions) —
+# auto-regressive predictor.
+#
+# Usage:
+#   python scripts/train/lewm.py \
+#       +experiment=lewm_robocasa_nav_kitchen_target_nav_ar
+
+defaults:
+  - override /data: robocasa_nav_kitchen_target_nav
+  - _self_
+
+trainer:
+  # 500 * 127 batches/epoch = 63,500 optimizer steps, matching the
+  # visual_antmaze_giant reference (61,900); the fm/imf robocasa runs
+  # at 100 epochs only reached 12,700 steps.
+  max_epochs: 500
+
+loader:
+  # lewm.yaml defaults to 128; raise to 448 so this preset gets the
+  # same 127 steps/epoch as the imf preset and 1 epoch means the same
+  # optimizer-step budget across families.
+  batch_size: 448
+
+# Checkpoints are 71 MB each; at the default epoch_interval=1 a
+# 500-epoch run would write 36 GB and blow the home quota. Save every
+# 25 epochs instead (final epoch is always force-saved).
+ckpt_epoch_interval: 25
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-nav-ar-run1

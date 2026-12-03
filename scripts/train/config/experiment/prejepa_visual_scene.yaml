@@ -1,0 +1,13 @@
+# @package _global_
+# PREJEPA on visual_scene.
+#
+# Usage:
+#   python scripts/train/prejepa.py +experiment=prejepa_visual_scene
+
+dataset_name: visual_scene/visual-scene-noisy-v0.h5
+frameskip: 5
+
+output_model_name: visual_scene_prejepa
+
+trainer:
+  max_epochs: 100

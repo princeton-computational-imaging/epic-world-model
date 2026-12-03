@@ -1,0 +1,10 @@
+# @package _global_
+# Eval preset for the deterministic (AR) VisualAntMaze-Giant LE-WM checkpoint.
+# No exploration — the AR predictor is deterministic.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name visual_antmaze_giant \
+#       +experiment=visual_antmaze_giant_ar policy=<ckpt>
+
+output:
+  filename: visual_antmaze_giant_ar_results_goalstep25_evalbud50.txt

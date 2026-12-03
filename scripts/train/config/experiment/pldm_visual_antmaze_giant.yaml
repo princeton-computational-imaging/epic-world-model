@@ -1,0 +1,18 @@
+# @package _global_
+# PLDM on visual_antmaze_giant.
+#
+# Usage:
+#   python scripts/train/pldm.py +experiment=pldm_visual_antmaze_giant
+
+defaults:
+  - override /data: visual_antmaze_giant
+  - _self_
+
+output_model_name: visual_antmaze_giant_pldm
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: visual_antmaze_giant-pldm-run1

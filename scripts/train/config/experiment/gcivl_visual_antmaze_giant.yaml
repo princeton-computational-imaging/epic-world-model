@@ -1,0 +1,12 @@
+# @package _global_
+# GCIVL on visual_antmaze_giant.
+#
+# Usage:
+#   python scripts/train/gcivl.py +experiment=gcivl_visual_antmaze_giant
+
+dataset_name: visual_antmaze/visual_giant_navigate_v0.h5
+frameskip: 5
+dinowm:
+  action_dim: 8
+
+output_model_name: visual_antmaze_giant_gcivl

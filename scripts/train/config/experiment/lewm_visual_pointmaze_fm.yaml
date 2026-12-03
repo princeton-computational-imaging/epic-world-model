@@ -1,0 +1,18 @@
+# @package _global_
+# LeWM on VisualPointMaze — flow-matching predictor (matches lewm_fm.yaml default).
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_visual_pointmaze_fm
+
+defaults:
+  - override /data: visual_pointmaze
+  - _self_
+
+output_model_name: visual_pointmaze_lewm_fm
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: visual_pointmaze-fm-run1

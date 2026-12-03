@@ -1,0 +1,18 @@
+# @package _global_
+# PLDM on car_racing.
+#
+# Usage:
+#   python scripts/train/pldm.py +experiment=pldm_car_racing
+
+defaults:
+  - override /data: car_racing
+  - _self_
+
+output_model_name: car_racing_pldm
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: car_racing-pldm-run1

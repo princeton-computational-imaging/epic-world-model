@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for the flow-matching LabMaze LE-WM checkpoint.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name labmaze \
+#       +experiment=labmaze_fm policy=<ckpt>
+
+output:
+  filename: labmaze_fm_results.txt

@@ -1,0 +1,18 @@
+# @package _global_
+# LeWM on swm/CarRacing-v0 — deterministic auto-regressive predictor.
+#
+# Usage:
+#   python scripts/train/lewm.py +experiment=lewm_car_racing_ar
+
+defaults:
+  - override /data: car_racing
+  - _self_
+
+output_model_name: car_racing_lewm_ar
+
+wandb:
+  enabled: true
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: car_racing-ar-run1

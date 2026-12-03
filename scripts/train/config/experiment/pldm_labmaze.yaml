@@ -1,0 +1,18 @@
+# @package _global_
+# PLDM on labmaze.
+#
+# Usage:
+#   python scripts/train/pldm.py +experiment=pldm_labmaze
+
+defaults:
+  - override /data: labmaze
+  - _self_
+
+output_model_name: labmaze_pldm
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: labmaze-pldm-run1

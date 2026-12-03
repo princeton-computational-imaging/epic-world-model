@@ -1,0 +1,21 @@
+# @package _global_
+# GCBC on visual_scene.
+#
+# Usage:
+#   python scripts/train/gcbc.py +experiment=gcbc_visual_scene
+
+defaults:
+  - override /data: visual_scene
+  - _self_
+
+wm:
+  action_dim: 5
+
+# gcbc.yaml's _self_ pins data.dataset.frameskip back to 1 after the data
+# group; dev trained with frameskip 5 (5-step action chunks), so restore it
+# here (experiment merges last).
+data:
+  dataset:
+    frameskip: 5
+
+output_model_name: visual_scene_gcbc

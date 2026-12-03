@@ -1,0 +1,12 @@
+# @package _global_
+# GCIVL on labmaze_large_far_uniform.
+#
+# Usage:
+#   python scripts/train/gcivl.py +experiment=gcivl_labmaze_large_far_uniform
+
+dataset_name: labmaze/bfs_large_far_v0/combined.h5
+frameskip: 1
+dinowm:
+  action_dim: 5
+
+output_model_name: labmaze_large_far_uniform_gcivl

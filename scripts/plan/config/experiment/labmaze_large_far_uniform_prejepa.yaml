@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for PREJEPA on labmaze_large_far_uniform.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name labmaze_large_far_uniform \
+#       +experiment=labmaze_large_far_uniform_prejepa policy=<ckpt>
+
+output:
+  filename: labmaze_large_far_uniform_prejepa_results.txt

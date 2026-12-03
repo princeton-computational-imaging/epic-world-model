@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for GCBC on labmaze.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name labmaze \
+#       +experiment=labmaze_gcbc policy=<ckpt>
+
+output:
+  filename: labmaze_gcbc_results.txt

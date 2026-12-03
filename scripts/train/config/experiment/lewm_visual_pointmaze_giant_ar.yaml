@@ -1,0 +1,18 @@
+# @package _global_
+# LeWM on VisualPointMaze (giant) — deterministic (AR) predictor variant.
+#
+# Usage:
+#   python scripts/train/lewm.py +experiment=lewm_visual_pointmaze_giant_ar
+
+defaults:
+  - override /data: visual_pointmaze_giant
+  - _self_
+
+output_model_name: visual_pointmaze_giant_lewm_ar
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: visual_pointmaze-giant-ar-run1
