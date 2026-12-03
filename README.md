@@ -52,16 +52,44 @@ see [`docs/guides/robocasa.md`](docs/guides/robocasa.md).
 
 ## Data
 
+The datasets we collected for Visual PointMaze Giant, Car Racing and LabMaze
+are on Hugging Face at
+[`pci-lab/epic-world-model`](https://huggingface.co/datasets/pci-lab/epic-world-model).
+Their layout matches the dataset names in the configs, so download them
+straight into the dataset folder:
+
 ```bash
-# CarRacing and LabMaze: collect with the scripted experts, then merge shards
+hf download pci-lab/epic-world-model --repo-type dataset \
+    --local-dir ~/.stable_worldmodel/datasets
+```
+
+Visual AntMaze Giant and Visual Scene use the datasets published by
+[OGBench](https://github.com/seohongpark/ogbench); convert their `.npz`
+files to the names the presets expect:
+
+```bash
+python scripts/data/convert_ogbench_visual.py \
+    data/visual-antmaze-giant-navigate-v0.npz \
+    --name visual_antmaze/visual_giant_navigate_v0
+python scripts/data/convert_ogbench_visual.py \
+    data/visual-antmaze-giant-navigate-v0-val.npz \
+    --name visual_antmaze/visual_giant_navigate_v0_val
+
+python scripts/data/convert_ogbench_visual.py \
+    data/visual-scene-noisy-v0.npz \
+    --name visual_scene/visual-scene-noisy-v0
+python scripts/data/convert_ogbench_visual.py \
+    data/visual-scene-noisy-v0-val.npz \
+    --name visual_scene/visual-scene-noisy-v0-val
+```
+
+To collect Car Racing or LabMaze data yourself, run the scripted experts and
+merge the shards:
+
+```bash
 python scripts/data/collect_car_racing.py
 python scripts/data/collect_labmaze.py
 swm merge <dataset>/shard_0 <dataset>/shard_1 ... -o <dataset>/combined -f hdf5
-
-# OGBench visual tasks: convert OGBench-format .npz files
-python scripts/data/convert_ogbench_visual.py \
-    data/visual-antmaze-giant-navigate-v0.npz \
-    --name visual_antmaze/visual_giant_navigate_train
 ```
 
 The dataset each preset expects is the `dataset.name` entry of its file in
@@ -102,7 +130,7 @@ python scripts/plan/eval_wm.py --config-name visual_pointmaze_giant \
 bonus is controlled by `objective.disagreement_weight` and the number of
 sampled futures by `objective.n_samples`.
 
-## Checkpoints and datasets
+## Checkpoints
 
 Pretrained checkpoints of our models (iMeanFlow and flow matching, one per
 task) are on Hugging Face at
@@ -121,9 +149,6 @@ python scripts/plan/eval_wm.py --config-name visual_pointmaze_giant \
 The model card lists every checkpoint with its evaluation config. The
 RoboCasa checkpoints do not contain the DINOv3 encoder; it is downloaded from
 Meta's repository as described above.
-
-The datasets for the new tasks will be released separately; links will be
-added here.
 
 ## Tests
 
