@@ -1,7 +1,7 @@
 """Tests for the frozen DINOv3 encoder (``wm.dinov3_encoder``).
 
-A synthetic checkpoint in the mirrored ``xysun917/dinov3-vits16`` key layout
-(random weights) is written to ``tmp_path`` so the strict remap into
+A synthetic checkpoint in the key layout of Meta's original DINOv3-ViT-S/16
+``.pth`` (random weights) is written to ``tmp_path`` so the strict remap into
 ``transformers.DINOv3ViTModel`` is exercised without the real weights.
 """
 
@@ -100,3 +100,43 @@ def test_factory_absorbs_scratch_vit_kwargs(weights):
 def test_unsupported_reduction_raises(weights):
     with pytest.raises(ValueError):
         FrozenDINOv3Encoder(weights_path=weights, reduction='cls')
+
+
+def test_loads_save_pretrained_directory(weights, tmp_path):
+    ref = FrozenDINOv3Encoder(weights_path=weights)
+    ref.model.save_pretrained(tmp_path / 'hf')
+    enc = FrozenDINOv3Encoder(weights_path=str(tmp_path / 'hf'))
+    x = torch.randn(1, 3, 224, 224)
+    torch.testing.assert_close(
+        enc(x).last_hidden_state, ref(x).last_hidden_state
+    )
+
+
+@pytest.mark.parametrize('path', [None, '/nonexistent/dinov3.pth'])
+def test_missing_path_falls_back_to_official_hub_model(
+    weights, monkeypatch, path
+):
+    from stable_worldmodel.wm import dinov3_encoder
+
+    ref = FrozenDINOv3Encoder(weights_path=weights)
+    requested = []
+
+    def fake_from_pretrained(name_or_path, *args, **kwargs):
+        requested.append(name_or_path)
+        return ref.model
+
+    monkeypatch.setattr(
+        DINOv3ViTModel, 'from_pretrained', fake_from_pretrained
+    )
+    FrozenDINOv3Encoder(weights_path=path)
+    assert requested == [dinov3_encoder.HF_MODEL_ID]
+    assert requested == ['facebook/dinov3-vits16-pretrain-lvd1689m']
+
+
+def test_register_token_mismatch_raises(weights, tmp_path):
+    ref = FrozenDINOv3Encoder(weights_path=weights)
+    ref.model.save_pretrained(tmp_path / 'hf')
+    with pytest.raises(ValueError):
+        FrozenDINOv3Encoder(
+            weights_path=str(tmp_path / 'hf'), num_register_tokens=0
+        )

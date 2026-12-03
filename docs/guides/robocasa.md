@@ -71,8 +71,14 @@ This downloads about 23 GB.
 - `ROBOCASA_DATA_ROOT` must point to the folder that holds the
   `NavigateKitchen/{pretrain,target}/navigate_kitchen.hdf5` demonstration
   files.
-- `DINOV3_WEIGHTS_PATH` can point to a local DINOv3-ViT-S/16 `.pth` for the
-  `*_dino3` presets.
+- The `*_dino3` presets use a frozen DINOv3-ViT-S/16 encoder, loaded from
+  the official
+  [`facebook/dinov3-vits16-pretrain-lvd1689m`](https://huggingface.co/facebook/dinov3-vits16-pretrain-lvd1689m)
+  repository on Hugging Face. That repository is gated: accept the DINOv3
+  licence on its model page and run `hf auth login` once before training or
+  evaluating. On nodes without internet access, set `DINOV3_WEIGHTS_PATH` to
+  a local copy instead (a `save_pretrained` directory or Meta's original
+  `.pth`).
 
 ## Running
 

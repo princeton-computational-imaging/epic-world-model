@@ -41,6 +41,12 @@ MuJoCo-based environments need `MUJOCO_GL=egl` on headless machines.
 `transformers` is capped below 5.8: later releases rename the ViT attention
 weights, and checkpoints trained with this code then fail to load.
 
+The RoboCasa `*_dino3` models use a frozen DINOv3-ViT-S/16 encoder from the
+gated
+[`facebook/dinov3-vits16-pretrain-lvd1689m`](https://huggingface.co/facebook/dinov3-vits16-pretrain-lvd1689m)
+repository: accept its licence on Hugging Face and run `hf auth login` once
+(details in [`docs/guides/robocasa.md`](docs/guides/robocasa.md)).
+
 RoboCasa has conflicting dependency pins and needs its own environment;
 see [`docs/guides/robocasa.md`](docs/guides/robocasa.md).
 
@@ -98,8 +104,8 @@ sampled futures by `objective.n_samples`.
 
 ## Checkpoints and datasets
 
-Pretrained checkpoints and the datasets for the new tasks will be released
-separately; links will be added here.
+Pretrained checkpoints of our models and the datasets for the new tasks will
+be released separately; links will be added here.
 
 ## Tests
 
@@ -121,7 +127,8 @@ MUJOCO_GL=egl pytest
 ## License and acknowledgements
 
 This repository is released under the Apache License 2.0; see
-[`LICENSE`](LICENSE). It is derived from `stable-worldmodel`, which is
-distributed under the MIT License; that notice is kept in
-[`LICENSE-stable-worldmodel`](LICENSE-stable-worldmodel). The library's own
+[`LICENSE`](LICENSE). It is derived from `stable-worldmodel` (© GalilAI-group),
+which was published under the MIT License; its copyright and permission
+notice is retained in [`LICENSE-stable-worldmodel`](LICENSE-stable-worldmodel),
+as that licence requires. The library's own
 documentation is at <https://galilai-group.github.io/stable-worldmodel/>.

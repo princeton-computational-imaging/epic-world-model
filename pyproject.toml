@@ -3,7 +3,7 @@ name = "stable-worldmodel"
 version = "0.1.1"
 description = "World Model Research Made Simple"
 readme="README.md"
-license="Apache-2.0 AND MIT"
+license="Apache-2.0"
 authors = [{name = "Lucas Maes"}, {name = "Quentin Le Lidec"}, {name = "Randall Balestriero"}]
 maintainers = [{name = "Lucas Maes", email = "lucas_maes@brown.edu"}]
 urls = {Homepage = "http://github.com/galilai-group/stable-worldmodel"}

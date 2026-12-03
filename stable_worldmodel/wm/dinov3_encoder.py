@@ -9,13 +9,21 @@ trained on top; the DINOv3 backbone stays frozen (no grads, eval mode).
 
 Weights
 -------
-The pretrained weights are read from a local ``.pth`` (``weights_path`` or the
-``DINOV3_WEIGHTS_PATH`` environment variable); when no local file is given they
-are fetched with ``hf_hub_download``. They are remapped into
-``transformers.DINOv3ViTModel`` with a strict, mechanical key map (fused qkv ->
-q/k/v_proj with k-bias masked out per the checkpoint's ``bias_mask``;
-ls{1,2}.gamma -> layer_scale{1,2}.lambda1; storage_tokens -> register_tokens;
-RoPE inv_freq recomputed by HF), with zero missing or unexpected keys.
+By default the backbone is the official Hugging Face release,
+``facebook/dinov3-vits16-pretrain-lvd1689m``, loaded with
+``DINOv3ViTModel.from_pretrained``. That repository is gated: accept the
+DINOv3 licence on its model page and log in (``hf auth login``) before the
+first download; afterwards it is served from the local HF cache.
+
+For offline use, ``weights_path`` (or the ``DINOV3_WEIGHTS_PATH`` environment
+variable) can point to a local copy instead: either a ``save_pretrained``
+directory, or Meta's original ``dinov3_vits16_pretrain_lvd1689m-*.pth``. The
+``.pth`` is remapped into ``transformers.DINOv3ViTModel`` with a strict,
+mechanical key map (fused qkv -> q/k/v_proj with k-bias masked out per the
+checkpoint's ``bias_mask``; ls{1,2}.gamma -> layer_scale{1,2}.lambda1;
+storage_tokens -> register_tokens; RoPE inv_freq recomputed by HF), with zero
+missing or unexpected keys. The result is bit-identical to the Hugging Face
+release.
 
 Token layout of DINOv3ViTModel.last_hidden_state (transformers 5.5.3):
     index 0            -> CLS token
@@ -28,12 +36,16 @@ import os
 from collections import namedtuple
 
 import torch
+from loguru import logger as logging
 from torch import nn
 
-# Optional local copy of the DINOv3-ViT-S/16 .pth, taken from the
-# DINOV3_WEIGHTS_PATH environment variable so instantiate() can load offline.
-# If it is unset or the file is missing, the builder falls back to hf_hub_download('xysun917/dinov3-vits16',
-# ...) which is itself offline when the file is already cached under HF_HOME.
+# Official DINOv3-ViT-S/16 release on the Hugging Face Hub (gated).
+HF_MODEL_ID = 'facebook/dinov3-vits16-pretrain-lvd1689m'
+
+# Optional local copy of the weights, taken from the DINOV3_WEIGHTS_PATH
+# environment variable so instantiate() can load offline. If it is unset or
+# the path is missing, the builder loads HF_MODEL_ID from the Hub (which is
+# itself offline once the model is in the local HF cache).
 DEFAULT_WEIGHTS_PATH = os.environ.get('DINOV3_WEIGHTS_PATH')
 
 # encode() reads only `.last_hidden_state[:, 0]`, so we return the reduced
@@ -41,23 +53,27 @@ DEFAULT_WEIGHTS_PATH = os.environ.get('DINOV3_WEIGHTS_PATH')
 _EncoderOutput = namedtuple('EncoderOutput', ['last_hidden_state'])
 
 
-def _resolve_weights(weights_path: str | None) -> str:
-    if weights_path and os.path.exists(weights_path):
-        return weights_path
-    # Fallback: resolve via the HF hub (offline when already in HF_HOME).
-    from huggingface_hub import hf_hub_download
+def _load_dinov3_vits16(
+    weights_path: str | None, num_register_tokens: int = 4
+):
+    """Load the pretrained DINOv3-ViT-S/16 as a ``DINOv3ViTModel``.
 
-    return hf_hub_download(
-        'xysun917/dinov3-vits16',
-        'dinov3_vits16_pretrain_lvd1689m-08c60483.pth',
-    )
-
-
-def _load_dinov3_vits16(weights_path: str, num_register_tokens: int = 4):
-    """Load the mirrored .pth into a fresh DINOv3ViTModel (strict remap)."""
+    Uses ``weights_path`` when it exists (a ``save_pretrained`` directory or
+    Meta's original ``.pth``) and the official Hub release otherwise.
+    """
     from transformers import DINOv3ViTConfig, DINOv3ViTModel
 
-    src = torch.load(_resolve_weights(weights_path), map_location='cpu')
+    if not (weights_path and os.path.exists(weights_path)):
+        if weights_path:
+            logging.warning(
+                f'DINOv3 weights not found at {weights_path}; '
+                f'loading {HF_MODEL_ID} from the Hugging Face Hub instead.'
+            )
+        return _from_pretrained(HF_MODEL_ID, num_register_tokens)
+    if os.path.isdir(weights_path):
+        return _from_pretrained(weights_path, num_register_tokens)
+
+    src = torch.load(weights_path, map_location='cpu')
     cfg = DINOv3ViTConfig(
         hidden_size=384,
         intermediate_size=1536,
@@ -107,6 +123,19 @@ def _load_dinov3_vits16(weights_path: str, num_register_tokens: int = 4):
     missing = [k for k in missing if 'inv_freq' not in k and 'rope' not in k]
     assert not missing, f'MISSING: {missing}'
     assert not unexpected, f'UNEXPECTED: {unexpected}'
+    return model
+
+
+def _from_pretrained(name_or_path: str, num_register_tokens: int = 4):
+    from transformers import DINOv3ViTModel
+
+    model = DINOv3ViTModel.from_pretrained(name_or_path)
+    found = model.config.num_register_tokens
+    if found != num_register_tokens:
+        raise ValueError(
+            f'{name_or_path} has {found} register tokens, but '
+            f'num_register_tokens={num_register_tokens} was requested.'
+        )
     return model
 
 
