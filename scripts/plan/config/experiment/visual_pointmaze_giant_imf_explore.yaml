@@ -1,0 +1,23 @@
+# @package _global_
+# Eval preset for the iMeanFlow VisualPointMaze-Giant LE-WM checkpoint with
+# exploration-aware CEM. iMF uses 1-NFE inference by default.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name visual_pointmaze_giant \
+#       +experiment=visual_pointmaze_giant_imf_explore policy=<ckpt>
+
+defaults:
+  - override /objective: exploration
+  - _self_
+
+output:
+  filename: visual_pointmaze_giant_imf_explore_results.txt
+
+# Exploration objective knobs (ExplorationCost). The original runs used
+# n_flow_steps: 1 (flow Euler steps); that is a model setting and is not
+# set by this preset.
+objective:
+  n_samples: 5
+  disagreement_weight: 0.5
+  disagreement_signal: final_var
+  normalize: zscore

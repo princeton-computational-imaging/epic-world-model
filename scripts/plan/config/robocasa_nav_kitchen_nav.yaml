@@ -1,0 +1,38 @@
+# Nav-only variant of `robocasa_nav_kitchen`: restricts both the env
+# action space and the cached dataset columns to the 3 mobile-base dims
+# (`action_dims: [7, 8, 9]` = forward/side/yaw). The other 9 action dims
+# (arm/gripper/torso/base rotation trims) are dead weight for a
+# navigation-only world model — `nav_only=True` zeroes/forces them at
+# eval time regardless of what the policy outputs — so training and
+# planning in the reduced 3-D space shrinks the CEM search space from
+# `horizon * action_block * action_dim = 5*5*12 = 300` parameters per
+# plan down to `5*5*3 = 75`.
+#
+# `World(**cfg.world, image_shape=...)` forwards unknown `world.*` keys
+# straight to `gym.make(...)`, so `world.action_dims` reaches
+# `RoboCasaNavigateKitchenEnv(action_dims=...)` with no new gym
+# registration needed. `dataset.action_dims` is forwarded by
+# `get_dataset()` in eval_wm.py so the per-column StandardScaler is
+# fitted on the same 3 dims the solver plans in. (`world.compact_base_action:
+# true` is the env's shorthand for the same `action_dims: [7, 8, 9]`.)
+# Use this preset for any base-only (3-D action) checkpoint; the
+# controlled-start / policy_overrides / decoder keys are inherited.
+#
+# Requires the robocasa venv (robosuite + robocasa deps) — see
+# docs/guides/robocasa.md.
+#
+# Example command:
+#   uv run python scripts/plan/eval_wm.py \
+#     --config-name robocasa_nav_kitchen_nav policy=random
+
+defaults:
+  - robocasa_nav_kitchen
+  - _self_
+
+world:
+  action_dims: [7, 8, 9]
+
+dataset:
+  action_dims: [7, 8, 9]
+
+tag: robocasa_nav_kitchen_nav

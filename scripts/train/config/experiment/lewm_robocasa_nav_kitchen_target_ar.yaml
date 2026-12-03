@@ -1,0 +1,13 @@
+# @package _global_
+# LeWM on RoboCasa NavigateKitchen (target) — auto-regressive predictor.
+#
+# Usage:
+#   python scripts/train/lewm.py +experiment=lewm_robocasa_nav_kitchen_target_ar
+
+defaults:
+  - override /data: robocasa_nav_kitchen_target
+  - _self_
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-ar-run1

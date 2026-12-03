@@ -3,6 +3,7 @@ from pathlib import Path
 
 import hydra
 import lightning as pl
+import numpy as np
 import stable_pretraining as spt
 from stable_pretraining import data as dt
 import stable_worldmodel as swm
@@ -24,6 +25,13 @@ def get_img_preprocessor(source: str, target: str, img_size: int = 224):
     )
     resize = dt.transforms.Resize(img_size, source=source, target=target)
     return dt.transforms.Compose(to_image, resize)
+
+
+def get_one_hot_transform(num_classes: int, source: str, target: str):
+    """One-hot a 1-D integer (Discrete) column; picklable (spawn-safe)."""
+    return dt.transforms.WrapTorchTransform(
+        swm.data.OneHotEncoder(num_classes), source=source, target=target
+    )
 
 
 class SaveCkptCallback(Callback):
@@ -110,15 +118,39 @@ def run(cfg):
     ]
 
     with open_dict(cfg):
+        action_num_classes = None
         for col in cfg.data.dataset.keys_to_load:
             if col.startswith('pixels'):
                 continue
 
-            normalizer = get_column_normalizer(dataset, col, col)
-            transforms.append(normalizer)
+            arr = np.asarray(dataset.get_col_data(col))
+            if arr.ndim == 1 and np.issubdtype(arr.dtype, np.integer):
+                # Discrete action/observation column (e.g. LabMaze,
+                # MiniWorldRoom) — one-hot instead of z-scoring.
+                n = cfg.data.get('num_actions')
+                if n is None:
+                    raise ValueError(
+                        f"Column '{col}' is 1-D integer but "
+                        'cfg.data.num_actions is not set; cannot '
+                        'one-hot encode.'
+                    )
+                transforms.append(get_one_hot_transform(int(n), col, col))
+                if col == 'action':
+                    action_num_classes = int(n)
+            else:
+                transforms.append(get_column_normalizer(dataset, col, col))
 
+        # Upstream contract: the action-encoder input dim is always set
+        # after the transforms loop, even when 'action' is not in
+        # keys_to_load. Discrete actions use the one-hot width instead
+        # of the raw column dim.
+        action_dim = (
+            action_num_classes
+            if action_num_classes is not None
+            else dataset.get_dim('action')
+        )
         cfg.model.action_encoder.input_dim = (
-            cfg.data.dataset.frameskip * dataset.get_dim('action')
+            cfg.data.dataset.frameskip * action_dim
         )
 
     transform = spt.data.transforms.Compose(*transforms)
@@ -157,7 +189,10 @@ def run(cfg):
                 'warmup_steps': max(1, int(0.01 * total_steps)),
                 'max_steps': total_steps,
             },
-            'interval': 'epoch',
+            # warmup_steps / max_steps count optimizer steps, so the
+            # scheduler must step per batch (was 'epoch': warmup never
+            # finished and the cosine decay never ran).
+            'interval': 'step',
         },
     }
 
@@ -190,7 +225,7 @@ def run(cfg):
     save_ckpt_callback = SaveCkptCallback(
         run_name=cfg.output_model_name,
         cfg=cfg.model,
-        epoch_interval=1,
+        epoch_interval=cfg.get('ckpt_epoch_interval', 1),
     )
 
     trainer = pl.Trainer(

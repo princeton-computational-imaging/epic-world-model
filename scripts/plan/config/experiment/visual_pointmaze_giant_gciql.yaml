@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for GCIQL on visual_pointmaze_giant.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name visual_pointmaze_giant \
+#       +experiment=visual_pointmaze_giant_gciql policy=<ckpt>
+
+output:
+  filename: visual_pointmaze_giant_gciql_results.txt

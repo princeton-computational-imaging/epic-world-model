@@ -1,0 +1,50 @@
+defaults:
+  - launcher: local
+  - solver: cem
+  - objective: goal_mse
+  - _self_
+
+world:
+  env_name: swm/OGBVisualGiantAntMaze-v0
+  num_envs: ${eval.num_eval}
+  max_episode_steps: ??? # set at runtime in eval_wm.py
+
+dataset:
+  stats: ${eval.dataset_name}
+  keys_to_cache:
+    - action
+    - proprio
+
+seed: 42
+policy: random # ckpt name or random
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  action_block: 5
+
+# evaluation from dataset (replay expert trajectories)
+eval:
+  num_eval: 50
+  goal_offset_steps: 25
+  eval_budget: 50
+  img_size: 224
+  dataset_name: visual_antmaze/visual_giant_navigate_v0_val.h5
+  callables:
+    # -- set initial state (qpos + qvel, packed in `proprio`)
+    - method: set_state_from_proprio
+      args:
+        proprio:
+          value: proprio
+    # -- set goal xy from the dataset-sampled goal step
+    - method: set_goal_from_proprio
+      args:
+        goal_proprio:
+          value: goal_proprio
+
+output:
+  filename: visual_antmaze_giant_results.txt
+
+decoder:
+  checkpoint: null        # path or HF id of trained decoder
+  n_visualized_samples: 1 # >1 only meaningful for LeWM_FM

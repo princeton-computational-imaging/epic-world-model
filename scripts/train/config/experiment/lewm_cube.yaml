@@ -1,0 +1,22 @@
+# @package _global_
+# LeWM on OGBench cube_single_expert (flow-matching predictor).
+#
+# Usage:
+#   python scripts/train/lewm.py +experiment=lewm_cube
+#
+# The `data=ogb` and `subdir=cube_single_expert_fm` overrides that used
+# to live in config/train_cube_fm.sh are baked into the preset.
+
+defaults:
+  - override /data: ogb
+  - _self_
+
+output_model_name: cube_single_lewm
+subdir: cube_single_expert_fm
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: cube-run1

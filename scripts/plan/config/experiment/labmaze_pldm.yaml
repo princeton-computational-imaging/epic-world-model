@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for PLDM on labmaze.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name labmaze \
+#       +experiment=labmaze_pldm policy=<ckpt>
+
+output:
+  filename: labmaze_pldm_results.txt

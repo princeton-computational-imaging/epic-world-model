@@ -1,0 +1,18 @@
+# @package _global_
+# PLDM on labmaze_large_far_uniform.
+#
+# Usage:
+#   python scripts/train/pldm.py +experiment=pldm_labmaze_large_far_uniform
+
+defaults:
+  - override /data: labmaze_large_far_uniform
+  - _self_
+
+output_model_name: labmaze_large_far_uniform_pldm
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: labmaze_large_far_uniform-pldm-run1

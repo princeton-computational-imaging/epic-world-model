@@ -1,0 +1,58 @@
+# @package _global_
+# LeWM-FM on RoboCasa NavigateKitchen (target split) — iMeanFlow predictor
+# with a FROZEN DINOv3-ViT-S/16 encoder (mean-pooled patch tokens, 384-d).
+#
+# Only the dynamics/predictor + projector + action encoder train on top of the
+# frozen backbone. In our diagnostics, meanpatch doubles the GoalMSE
+# informative radius (r* 1->2 m; beyond-1 m rho 0.08->0.31). Encoder weights
+# load from $DINOV3_WEIGHTS_PATH when set — see
+# stable_worldmodel/wm/dinov3_encoder.py.
+#
+# Hyperparameters are IDENTICAL to the non-dino imf run for a clean comparison;
+# only embed_dim (192->384, DINOv3-S width) and the encoder block change. New
+# output_model_name so the from-scratch ckpts are not clobbered.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_robocasa_nav_kitchen_target_imf_dino3
+
+defaults:
+  # 3-D base-only action (dims 7,8,9): matches the published dino3
+  # checkpoints (action_encoder input_dim 15 = 3 x frameskip 5).
+  - override /data: robocasa_nav_kitchen_target_nav
+  - _self_
+
+# iMeanFlow predictor (inline: this branch has no `predictor` config group;
+# canonical hyperparameters identical to lewm_pusht_imf.yaml).
+predictor:
+  type: imf
+  p_mean: -0.4
+  p_std: 1.0
+  data_proportion: 0.5
+  norm_p: 1.0
+  norm_eps: 0.01
+  aux_v_weight: 1.0
+  use_adp_loss: false
+  dropout: 0.0
+  emb_dropout: 0.0
+
+# DINOv3-ViT-S/16 hidden size. Cascades to projector / predictor /
+# action_encoder dims (all reference ${embed_dim}); the frozen 384-d meanpatch
+# is the projector input, and the trainable dynamics operate in that space.
+embed_dim: 384
+
+# Separate checkpoint dir so the from-scratch imf ckpts survive.
+output_model_name: robocasa_nav_kitchen_target_lewm_imf_dino3
+
+model:
+  # canonical 1-NFE iMeanFlow inference (matches the non-dino imf preset).
+  n_flow_steps: 1
+  encoder:
+    _target_: stable_worldmodel.wm.dinov3_encoder.build_frozen_dinov3
+    weights_path: ${oc.env:DINOV3_WEIGHTS_PATH,null}
+    num_register_tokens: 4
+    reduction: meanpatch
+    freeze: true
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-imf-dino3-run1

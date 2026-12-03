@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for the deterministic AR LabMaze LE-WM checkpoint.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name labmaze \
+#       +experiment=labmaze_ar policy=<ckpt>
+
+output:
+  filename: labmaze_ar_results.txt

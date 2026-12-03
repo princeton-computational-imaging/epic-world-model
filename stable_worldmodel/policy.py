@@ -1,7 +1,7 @@
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
-from collections.abc import Callable
 
 import numpy as np
 import torch
@@ -9,6 +9,24 @@ from torchvision import tv_tensors
 
 from stable_worldmodel.planning.solver import Solver
 from stable_worldmodel.protocols import Actionable, Transformable
+
+#: Signature of a :class:`WorldModelPolicy` replan hook:
+#: ``cb(policy, env_idx, info_dict, outputs)``. ``env_idx`` lists the env
+#: indices that just replanned; ``info_dict`` is the preprocessed info
+#: sliced to those envs (row ``r`` <-> ``env_idx[r]``); ``outputs`` is the
+#: solver's return dict (``outputs['actions']`` is ``(len(env_idx),
+#: horizon, action_dim)`` in the solver's normalized action space).
+ReplanCallback = Callable[['WorldModelPolicy', list, dict, dict], None]
+
+#: ``info_dict`` keys a rollout writes the imagined latents to, in lookup
+#: order: ``predicted_emb`` for the CLS family (LeWM / LeWM_FM / PLDM),
+#: ``predicted_pixels_emb`` for PreJEPA's patch-token pixel slice
+#: (``predicted_pixels_embed`` is the pre-migration spelling).
+IMAGINED_LATENT_KEYS = (
+    'predicted_emb',
+    'predicted_pixels_emb',
+    'predicted_pixels_embed',
+)
 
 
 @dataclass(frozen=True)
@@ -300,6 +318,7 @@ class WorldModelPolicy(BasePolicy):
         process: dict[str, Transformable] | None = None,
         transform: dict[str, Callable[[torch.Tensor], torch.Tensor]]
         | None = None,
+        replan_callbacks: list[ReplanCallback] | None = None,
         **kwargs: Any,
     ) -> None:
         """Initialize the world model policy.
@@ -309,6 +328,11 @@ class WorldModelPolicy(BasePolicy):
             config: MPC planning configuration.
             process: Dictionary of data preprocessors for specific keys.
             transform: Dictionary of tensor transformations (e.g., image transforms).
+            replan_callbacks: Optional hooks invoked after every solver call
+                as ``cb(policy, env_idx, info_dict, outputs)`` (see
+                :data:`ReplanCallback`). Used e.g. by ``eval_wm.py`` to
+                decode the imagined rollout of each new plan. Can also be
+                appended to ``policy.replan_callbacks`` after construction.
             **kwargs: Additional configuration parameters.
         """
         super().__init__(**kwargs)
@@ -318,8 +342,14 @@ class WorldModelPolicy(BasePolicy):
         self.solver = solver
         self.process = process or {}
         self.transform = transform or {}
+        self.replan_callbacks: list[ReplanCallback] = list(
+            replan_callbacks or []
+        )
         self._action_buffer: list[deque[torch.Tensor]] | None = None
         self._next_init: torch.Tensor | None = None
+        # Per-env count of env resets seen via ``_needs_flush`` (episodic
+        # auto-reset). Lets replan hooks tell episodes of one env apart.
+        self.episode_counts: np.ndarray | None = None
 
     @property
     def flatten_receding_horizon(self) -> int:
@@ -340,6 +370,7 @@ class WorldModelPolicy(BasePolicy):
         self._action_buffer = [
             deque(maxlen=self.flatten_receding_horizon) for _ in range(n_envs)
         ]
+        self.episode_counts = np.zeros(n_envs, dtype=np.int64)
 
         assert isinstance(self.solver, Solver), (
             'Solver must implement the Solver protocol'
@@ -367,6 +398,8 @@ class WorldModelPolicy(BasePolicy):
                     self._action_buffer[i].clear()
                     if self._next_init is not None:
                         self._next_init[i] = 0
+                    if self.episode_counts is not None:
+                        self.episode_counts[i] += 1
 
         terminated = info_dict.get('terminated')
         dead = (
@@ -401,6 +434,9 @@ class WorldModelPolicy(BasePolicy):
             )
 
             outputs = self.solver(sliced, init_action=sliced_init)
+
+            for cb in self.replan_callbacks:
+                cb(self, replan_idx, sliced, outputs)
 
             actions = outputs['actions']
             keep_horizon = self.cfg.receding_horizon
@@ -443,6 +479,96 @@ class WorldModelPolicy(BasePolicy):
             action = self.process['action'].inverse_transform(action)
 
         return action
+
+    @torch.inference_mode()
+    def imagine(
+        self,
+        info_dict: dict,
+        actions: torch.Tensor,
+        latent_keys: tuple[str, ...] = IMAGINED_LATENT_KEYS,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Roll the world model out once along ``actions`` and score it.
+
+        Re-runs the solver's cost (``self.solver.cost``, e.g. a
+        ``ShootingCostEvaluator``) on a single candidate per env, so the
+        imagined trajectory comes from exactly the same encode / rollout /
+        objective path the planner optimized. Stochastic models (LeWM_FM)
+        draw fresh noise on every call, so repeated calls give different
+        realizations; deterministic families return identical rollouts.
+
+        Args:
+            info_dict: Preprocessed info, ``(B, ...)`` per tensor (as passed
+                to the solver / a :data:`ReplanCallback`).
+            actions: ``(B, horizon, action_dim)`` plan in the solver's
+                normalized action space (``outputs['actions']``).
+            latent_keys: Keys to look the imagined latents up under, first
+                match wins (see :data:`IMAGINED_LATENT_KEYS`).
+
+        Returns:
+            ``(latents, costs)``: ``latents`` is ``(B, T, ...)`` on CPU
+            (``T`` includes the history frames), ``costs`` is ``(B,)``.
+            When the model folds several noise draws into the sample axis
+            (``n_flow_samples > 1``), the first draw is returned.
+
+        Raises:
+            AttributeError: If the solver exposes no ``cost``.
+            KeyError: If the rollout wrote none of ``latent_keys``.
+        """
+        cost_fn = getattr(self.solver, 'cost', None)
+        if cost_fn is None or not hasattr(cost_fn, 'get_cost'):
+            raise AttributeError(
+                f'{type(self.solver).__name__} exposes no `cost` with '
+                '`get_cost`; cannot imagine rollouts.'
+            )
+
+        param = None
+        if isinstance(cost_fn, torch.nn.Module):
+            param = next(cost_fn.parameters(), None)
+        device = param.device if param is not None else torch.device('cpu')
+        dtype = (
+            param.dtype
+            if param is not None and param.is_floating_point()
+            else torch.float32
+        )
+
+        # Add an S=1 candidate axis, mirroring the solvers' expansion.
+        expanded = {}
+        for k, v in info_dict.items():
+            if torch.is_tensor(v):
+                v = v.to(
+                    device=device,
+                    dtype=dtype if v.is_floating_point() else None,
+                ).unsqueeze(1)
+            elif isinstance(v, np.ndarray):
+                v = v[:, None, ...]
+            expanded[k] = v
+        candidates = torch.as_tensor(actions).to(device=device, dtype=dtype)
+        candidates = candidates.unsqueeze(1)  # (B, 1, H, A)
+
+        # PreJEPA caches its initial embedding keyed on the state, already
+        # expanded to the solver's sample count; a cache hit here would
+        # hand a (B, num_samples, ...) embedding to this S=1 rollout. Hide
+        # the cache for the duration of the call and restore it after.
+        model = getattr(cost_fn, 'model', None)
+        cache = getattr(model, '_init_cached_info', None)
+        if cache is not None:
+            del model._init_cached_info
+        try:
+            costs = cost_fn.get_cost(expanded, candidates)
+        finally:
+            if cache is not None:
+                model._init_cached_info = cache
+
+        key = next((k for k in latent_keys if k in expanded), None)
+        if key is None:
+            raise KeyError(
+                f'none of {latent_keys} in info_dict after get_cost; '
+                f'got keys {sorted(expanded)}'
+            )
+        # (B, S*K, T, ...) -> first candidate / first noise draw.
+        latents = expanded[key][:, 0].detach().float().cpu()
+        costs = costs.reshape(costs.shape[0], -1)[:, 0]
+        return latents, costs.detach().float().cpu()
 
 
 # Alias for backward compatibility and type hinting

@@ -3,6 +3,7 @@
 from .cem import (
     EliteCostRecorder,
     EliteSpreadRecorder,
+    LatentAnalysisCallback,
     MeanShiftRecorder,
     VarNormRecorder,
 )
@@ -27,4 +28,5 @@ __all__ = [
     'VarNormRecorder',
     'MeanShiftRecorder',
     'EliteSpreadRecorder',
+    'LatentAnalysisCallback',
 ]

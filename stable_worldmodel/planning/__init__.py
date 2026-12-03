@@ -6,13 +6,21 @@ swappable ``Objective``, and duck-types as the ``Costable`` the solvers expect.
 """
 
 from stable_worldmodel.planning.evaluator import (
+    ExploringCostEvaluator,
     ShootingCostEvaluator,
     default_goal_encode,
 )
 from stable_worldmodel.planning.objective import (
+    BasePoseCost,
     ControlPenalty,
+    ExplorationCost,
     GoalMSE,
+    StepsToGoCost,
+    StepsToGoHead,
     WeightedSum,
+    load_steps_to_go_head,
+    make_goal_mse_basepose,
+    make_steps_to_go_hybrid,
 )
 
 # The planning algorithms live in the ``solver`` subpackage; re-export them here
@@ -40,12 +48,15 @@ from stable_worldmodel.protocols import (
 )
 
 __all__ = [
+    'BasePoseCost',
     'CEMSolver',
     'CategoricalCEMSolver',
     'Constrainable',
     'ControlPenalty',
     'Costable',
     'Dynamics',
+    'ExplorationCost',
+    'ExploringCostEvaluator',
     'GoalMSE',
     'GradientSolver',
     'ICEMSolver',
@@ -56,6 +67,11 @@ __all__ = [
     'PredictiveSamplingSolver',
     'ShootingCostEvaluator',
     'Solver',
+    'StepsToGoCost',
+    'StepsToGoHead',
     'WeightedSum',
     'default_goal_encode',
+    'load_steps_to_go_head',
+    'make_goal_mse_basepose',
+    'make_steps_to_go_hybrid',
 ]

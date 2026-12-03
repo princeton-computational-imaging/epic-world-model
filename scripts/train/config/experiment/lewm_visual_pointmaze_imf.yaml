@@ -1,0 +1,30 @@
+# @package _global_
+# LeWM on VisualPointMaze — improved-MeanFlow predictor (one-step JVP-trained).
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_visual_pointmaze_imf
+
+defaults:
+  - override /data: visual_pointmaze
+  - _self_
+
+output_model_name: visual_pointmaze_lewm_imf
+
+predictor:
+  type: imf
+  p_mean: -0.4
+  p_std: 1.0
+  data_proportion: 0.5
+  norm_p: 1.0
+  norm_eps: 0.01
+  aux_v_weight: 1.0
+  use_adp_loss: false  # plain MSE reduction (diagnose adp_loss reading 0)
+  dropout: 0.0
+  emb_dropout: 0.0
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: visual_pointmaze-imf-run1

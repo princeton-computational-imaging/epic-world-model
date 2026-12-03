@@ -215,3 +215,208 @@ try:
     from stable_worldmodel.envs import ale  # noqa: F401
 except ImportError:
     pass
+
+
+######################
+# POMDP RESEARCH ENVS #
+######################
+# Ported from the pre-refactor research branch (dev). Discrete-action
+# ids register natively with discrete=True (default eval path uses
+# CategoricalCEMSolver); selected ids keep a `-Continuous-v0` twin that
+# routes through the simplex-relaxed factory so results obtained with
+# continuous CEM on relaxed actions stay reproducible.
+
+# --- CarRacing ---
+
+register(
+    id='swm/CarRacing-v0',
+    entry_point='stable_worldmodel.envs.car_racing.env:CarRacingEnv',
+    max_episode_steps=1000,
+)
+
+register(
+    id='swm/CarRacing-Discrete-v0',
+    entry_point='stable_worldmodel.envs.car_racing.env:CarRacingEnv',
+    discrete=True,
+    max_episode_steps=1000,
+    kwargs={'continuous': False},
+)
+
+# --- LabMaze ---
+
+register(
+    id='swm/LabMaze-v0',
+    entry_point='stable_worldmodel.envs.labmaze.env:LabMazeEnv',
+    discrete=True,
+    max_episode_steps=400,
+)
+
+register(
+    id='swm/LabMaze-Continuous-v0',
+    entry_point='stable_worldmodel.wrapper.discrete:make_simplex_relaxed_labmaze',
+    max_episode_steps=400,
+)
+
+register(
+    id='swm/LabMaze-Large-v0',
+    entry_point='stable_worldmodel.envs.labmaze.env:LabMazeEnv',
+    discrete=True,
+    max_episode_steps=600,
+    kwargs={'height': 17, 'width': 17, 'max_rooms': 6},
+)
+
+register(
+    id='swm/LabMaze-Colored-v0',
+    entry_point='stable_worldmodel.envs.labmaze.env:LabMazeEnv',
+    discrete=True,
+    max_episode_steps=400,
+    kwargs={'wall_coloring': 'per_wall'},
+)
+
+register(
+    id='swm/LabMaze-Large-Colored-v0',
+    entry_point='stable_worldmodel.envs.labmaze.env:LabMazeEnv',
+    discrete=True,
+    max_episode_steps=600,
+    kwargs={
+        'height': 17,
+        'width': 17,
+        'max_rooms': 6,
+        'wall_coloring': 'per_wall',
+    },
+)
+
+register(
+    id='swm/LabMaze-Large-Far-v0',
+    entry_point='stable_worldmodel.envs.labmaze.env:LabMazeEnv',
+    discrete=True,
+    max_episode_steps=600,
+    kwargs={
+        'height': 17,
+        'width': 17,
+        'max_rooms': 6,
+        'spawn_goal_strategy': 'farthest',
+    },
+)
+
+register(
+    id='swm/LabMaze-Large-Far-Continuous-v0',
+    entry_point='stable_worldmodel.wrapper.discrete:make_simplex_relaxed_labmaze',
+    max_episode_steps=600,
+    kwargs={
+        'height': 17,
+        'width': 17,
+        'max_rooms': 6,
+        'spawn_goal_strategy': 'farthest',
+    },
+)
+
+register(
+    id='swm/LabMaze-Large-Far-Gradient-v0',
+    entry_point='stable_worldmodel.envs.labmaze.env:LabMazeEnv',
+    discrete=True,
+    max_episode_steps=600,
+    kwargs={
+        'height': 17,
+        'width': 17,
+        'max_rooms': 6,
+        'spawn_goal_strategy': 'farthest',
+        'wall_coloring': 'gradient',
+    },
+)
+
+# --- OGBench visual mazes / scene ---
+
+register(
+    id='swm/OGBVisualScene-v0',
+    entry_point='stable_worldmodel.envs.ogbench.visual_scene_env:VisualSceneEnv',
+    max_episode_steps=1000,
+)
+
+register(
+    id='swm/OGBVisualMediumPointMaze-v0',
+    entry_point='stable_worldmodel.envs.ogbench.visual_locomaze_env:VisualPointMazeEnv',
+    max_episode_steps=1000,
+    kwargs={'maze_type': 'medium'},
+)
+
+register(
+    id='swm/OGBVisualLargePointMaze-v0',
+    entry_point='stable_worldmodel.envs.ogbench.visual_locomaze_env:VisualPointMazeEnv',
+    max_episode_steps=1000,
+    kwargs={'maze_type': 'large'},
+)
+
+register(
+    id='swm/OGBVisualGiantPointMaze-v0',
+    entry_point='stable_worldmodel.envs.ogbench.visual_locomaze_env:VisualPointMazeEnv',
+    max_episode_steps=1000,
+    kwargs={'maze_type': 'giant'},
+)
+
+_VISUAL_LOCOMAZE_ENTRY = (
+    'stable_worldmodel.envs.ogbench.visual_locomaze_env:VisualLocoMazeEnv'
+)
+
+register(
+    id='swm/OGBVisualMediumAntMaze-v0',
+    entry_point=_VISUAL_LOCOMAZE_ENTRY,
+    max_episode_steps=1000,
+    kwargs={'loco_env_type': 'ant', 'maze_type': 'medium'},
+)
+
+register(
+    id='swm/OGBVisualLargeAntMaze-v0',
+    entry_point=_VISUAL_LOCOMAZE_ENTRY,
+    max_episode_steps=1000,
+    kwargs={'loco_env_type': 'ant', 'maze_type': 'large'},
+)
+
+register(
+    id='swm/OGBVisualGiantAntMaze-v0',
+    entry_point=_VISUAL_LOCOMAZE_ENTRY,
+    max_episode_steps=1000,
+    kwargs={'loco_env_type': 'ant', 'maze_type': 'giant'},
+)
+
+register(
+    id='swm/OGBVisualMediumHumanoidMaze-v0',
+    entry_point=_VISUAL_LOCOMAZE_ENTRY,
+    max_episode_steps=2000,
+    kwargs={'loco_env_type': 'humanoid', 'maze_type': 'medium'},
+)
+
+register(
+    id='swm/OGBVisualLargeHumanoidMaze-v0',
+    entry_point=_VISUAL_LOCOMAZE_ENTRY,
+    max_episode_steps=2000,
+    kwargs={'loco_env_type': 'humanoid', 'maze_type': 'large'},
+)
+
+register(
+    id='swm/OGBVisualGiantHumanoidMaze-v0',
+    entry_point=_VISUAL_LOCOMAZE_ENTRY,
+    max_episode_steps=4000,
+    kwargs={'loco_env_type': 'humanoid', 'maze_type': 'giant'},
+)
+
+# --- RoboCasa NavigateKitchen ---
+# robocasa/robosuite are not part of this repo's main environment (they
+# hard-pin `mujoco==3.3.1` / `numpy==2.2.5` at import time) — the entry
+# point string keeps the import lazy until `gym.make(...)` actually
+# instantiates the env, so registering here is always safe. See
+# `docs/guides/robocasa.md` for the dedicated venv needed to run it.
+
+register(
+    id='swm/RoboCasaNavigateKitchen-v0',
+    entry_point='stable_worldmodel.envs.robocasa_kitchen.env:RoboCasaNavigateKitchenEnv',
+    max_episode_steps=500,
+    kwargs={'split': 'target'},
+)
+
+register(
+    id='swm/RoboCasaNavigateKitchenPretrain-v0',
+    entry_point='stable_worldmodel.envs.robocasa_kitchen.env:RoboCasaNavigateKitchenEnv',
+    max_episode_steps=500,
+    kwargs={'split': 'pretrain'},
+)

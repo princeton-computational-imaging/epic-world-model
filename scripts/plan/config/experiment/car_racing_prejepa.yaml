@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for PREJEPA on car_racing.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name car_racing \
+#       +experiment=car_racing_prejepa policy=<ckpt>
+
+output:
+  filename: car_racing_prejepa_results.txt

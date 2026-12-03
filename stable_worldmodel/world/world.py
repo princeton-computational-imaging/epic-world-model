@@ -402,6 +402,11 @@ class World:
 
         for t in range(max_steps if max_steps is not None else 2**63):
             actions = self._get_actions()
+            # `_needs_flush` is a one-shot signal for the step right after
+            # a reset. `self.infos` is the pool's persistent stacked dict
+            # (step() only rewrites env keys) and policies read a copy, so
+            # clear it here or every later step looks like a fresh reset.
+            self.infos.pop('_needs_flush', None)
 
             mask = alive if not alive.all() else None
             _, self.rewards, self.terminateds, self.truncateds, self.infos = (
@@ -510,7 +515,43 @@ class World:
             goal_offset,
         )
 
-        self.reset(seed=init_state.get('seed'))
+        # Datasets from envs with a ``variation_space`` (e.g. LabMaze /
+        # MiniWorld) record the factors of variation as ``variation.*``
+        # columns but carry no ``seed`` column. Resetting with only the
+        # seed would resample a *different* layout, and the recorded
+        # start/goal proprio would then teleport the agent into a wall.
+        # Replay every recorded ``variation.*`` value through per-env
+        # reset options so each env reproduces its recorded layout
+        # exactly. When the dataset has no ``variation.*`` columns the
+        # options stay ``None`` and the reset behaves exactly as before.
+        var_cols = [
+            c for c in dataset.column_names if c.startswith('variation.')
+        ]
+        options = None
+        if var_cols:
+            options = []
+            for i in range(n):
+                values = {}
+                for col in var_cols:
+                    name = col[len('variation.') :]
+                    val = init_state[col][i]
+                    # Discrete factors (e.g. ``maze.seed``) are 0-d and
+                    # want a Python int; array-valued factors (e.g. RGB
+                    # ``visual.*`` colors) want a plain list so the
+                    # variation Box.contains cast succeeds.
+                    values[name] = (
+                        int(val)
+                        if np.ndim(val) == 0
+                        else np.asarray(val).tolist()
+                    )
+                options.append(
+                    {
+                        'variation': list(values),
+                        'variation_values': values,
+                    }
+                )
+
+        self.reset(seed=init_state.get('seed'), options=options)
 
         if callables:
             merged = {**init_state, **goal_state}
@@ -523,11 +564,38 @@ class World:
         shape_prefix = self.infos['pixels'].shape[:2]
         for src, dst_prefix in [(init_state, ''), (goal_state, '')]:
             for k, v in src.items():
+                # ``variation.*`` columns are reset factors consumed by the
+                # replay reset above, not per-step state; the stock path
+                # never surfaced them into ``self.infos``, so skip them
+                # here rather than broadcasting them into the step buffers.
+                if k.startswith('variation.'):
+                    continue
                 key = dst_prefix + k if dst_prefix else k
                 if key in self.infos or key in goal_state:
-                    self.infos[key] = np.broadcast_to(
+                    # Dataset frames may be CHW and/or a different
+                    # resolution than the env render; conform each to its
+                    # matching info buffer (goals target 'pixels').
+                    ref = self.infos.get(key, self.infos['pixels'])
+                    v = _conform_dataset_image(v, ref.shape[2:])
+                    v_bc = np.broadcast_to(
                         v[:, None, ...], shape_prefix + v.shape[1:]
                     ).copy()
+                    # ``_extract_init_goal`` renames the dataset's
+                    # ``proprio[-1]`` to ``goal_proprio``. For envs whose
+                    # ``proprio`` is wider than their native
+                    # ``goal_proprio`` (LabMaze: 5-dim vs 2-dim) writing it
+                    # would clobber the env's own info buffer and corrupt
+                    # the next per-env write-back. When the key already
+                    # exists with a different trailing (per-element) shape,
+                    # keep the env's value and skip the write — planning
+                    # uses the goal image, so this is behaviour-neutral.
+                    if (
+                        key in self.infos
+                        and np.asarray(self.infos[key]).shape[2:]
+                        != v_bc.shape[2:]
+                    ):
+                        continue
+                    self.infos[key] = v_bc
 
         goal_snapshot = {k: self.infos[k].copy() for k in goal_state}
 
@@ -562,6 +630,38 @@ class World:
                 },
             )
         return results
+
+
+def _conform_dataset_image(arr, env_hwc):
+    """Conform a dataset image column ``(n, ...)`` to the env's HWC frame.
+
+    Dataset image frames may be stored channel-first (CHW) and/or at a
+    different resolution than the live env render. This normalises each
+    per-env frame to HWC and bilinearly resizes it to ``env_hwc`` so it can
+    safely overwrite the shared env-pool info buffers. Non-image columns
+    (proprio, state, ...), non-uint8 arrays, and already-matching frames
+    pass through unchanged, so upstream datasets whose resolution matches
+    the env see no behavioural change. Grayscale frames (C=1) are not
+    handled and pass through unchanged.
+    """
+    a = np.asarray(arr)
+    per = a.shape[1:]
+    if len(per) != 3 or len(env_hwc) != 3:
+        return arr
+    if per[-1] != 3 and per[0] == 3:  # CHW -> HWC
+        a = np.moveaxis(a, 1, -1)
+        per = a.shape[1:]
+    if per[-1] != 3:
+        return arr
+    if tuple(per) == tuple(env_hwc):
+        return a
+    if a.dtype != np.uint8:
+        return arr
+    t = torch.from_numpy(np.ascontiguousarray(a)).float().movedim(-1, -3)
+    t = torch.nn.functional.interpolate(
+        t, size=(env_hwc[0], env_hwc[1]), mode='bilinear', align_corners=False
+    )
+    return t.movedim(-3, -1).clamp(0, 255).to(torch.uint8).numpy()
 
 
 def _extract_init_goal(dataset, episodes_idx, start_steps, goal_offset):

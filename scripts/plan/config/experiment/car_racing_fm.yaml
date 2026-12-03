@@ -1,0 +1,11 @@
+# @package _global_
+# Eval preset for the flow-matching CarRacing LE-WM checkpoint.
+# CarRacing is non-goal-conditioned, so eval is reward-based (success rate
+# tracks lap completion within `eval_budget` steps).
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name car_racing \
+#       +experiment=car_racing_fm policy=<ckpt>
+
+output:
+  filename: car_racing_fm_results.txt

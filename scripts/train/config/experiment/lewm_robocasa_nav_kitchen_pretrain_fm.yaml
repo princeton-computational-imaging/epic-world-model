@@ -1,0 +1,13 @@
+# @package _global_
+# LeWM on RoboCasa NavigateKitchen (pretrain) — flow-matching predictor.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_robocasa_nav_kitchen_pretrain_fm
+
+defaults:
+  - override /data: robocasa_nav_kitchen_pretrain
+  - _self_
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-pretrain-fm-run1

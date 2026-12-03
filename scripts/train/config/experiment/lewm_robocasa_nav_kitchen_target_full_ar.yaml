@@ -1,0 +1,44 @@
+# @package _global_
+# LeWM on RoboCasa NavigateKitchen (target split, FULL 12-D action) —
+# auto-regressive predictor.
+#
+# Control arm for the nav-only A/B: byte-for-byte the same recipe as
+# lewm_robocasa_nav_kitchen_target_nav_ar (500 epochs, batch 448,
+# ckpt_epoch_interval 25) except the action space, which stays the full
+# 12-D dataset layout instead of the 3 mobile-base dims. Holding the
+# training length fixed isolates the effect of the reduced action
+# space; the original 100-epoch runs confound the two.
+#
+# Usage:
+#   python scripts/train/lewm.py \
+#       +experiment=lewm_robocasa_nav_kitchen_target_full_ar
+
+defaults:
+  - override /data: robocasa_nav_kitchen_target
+  - _self_
+
+# Explicit: the derived name (`${hydra:runtime.choices.data}_lewm_ar`)
+# would be `robocasa_nav_kitchen_target_lewm_ar`, which is what the
+# original 100-epoch run already used — same name, different recipe.
+output_model_name: robocasa_nav_kitchen_target_full_lewm_ar
+
+trainer:
+  # 500 * 127 batches/epoch = 63,500 optimizer steps, matching the
+  # visual_antmaze_giant reference (61,900); the original robocasa
+  # runs at 100 epochs only reached 12,700 steps.
+  max_epochs: 500
+
+loader:
+  # lewm.yaml defaults to 128; raise to 448 to match the imf preset
+  # (and the nav-only arms) so 1 epoch means the same optimizer-step
+  # budget across every arm of this comparison.
+  batch_size: 448
+
+# Checkpoints are 71 MB each; at the default epoch_interval=1 a
+# 500-epoch run would write 36 GB and blow the home quota. Save every
+# 25 epochs instead (final epoch is always force-saved).
+ckpt_epoch_interval: 25
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-full-ar-run1

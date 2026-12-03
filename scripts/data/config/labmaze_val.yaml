@@ -1,0 +1,42 @@
+# LabMaze planning-eval validation collection on the small maze.
+
+defaults:
+  - _self_
+  - launcher/local
+
+hydra:
+  output_subdir: null
+  mode: MULTIRUN
+  run:
+    dir: .
+
+# Eval targets the small-maze `swm/LabMaze-v0` (discrete) and its
+# simplex twin `swm/LabMaze-Continuous-v0`. Match the eval env here so
+# val episodes share the same maze size / agent dynamics.
+env_name: swm/LabMaze-v0
+cache_dir: null
+dataset_name: labmaze/bfs_val_v0
+
+world:
+  num_envs: 8
+  max_episode_steps: 200
+  image_shape: [96, 96]
+  goal_conditioned: true
+
+policy:
+  action_noise_p: 0.1
+
+# Disjoint from training seed (3072). 100 episodes in a single shard.
+seed: 7331
+num_traj: 100
+num_shards: 1
+
+# Resample maze layout and visuals on every reset; maze.seed is captured
+# in the dataset so eval can replay the layout per episode.
+options:
+  variation:
+    - maze.seed
+    - visual.bg_color
+    - visual.floor_color
+    - visual.wall_color
+    - visual.goal_color

@@ -1,0 +1,60 @@
+defaults:
+  - launcher: local
+  - solver: categorical_cem
+  - objective: goal_mse
+  - _self_
+
+# Discrete-native default: the categorical CEM solver plans over the
+# native discrete action space of `swm/LabMaze-v0`. For the simplex-
+# relaxed continuous twin, use `--config-name labmaze_simplex`.
+world:
+  env_name: swm/LabMaze-v0
+  num_envs: ${eval.num_eval}
+  max_episode_steps: ??? # set at runtime in eval_wm.py
+  goal_conditioned: true
+
+dataset:
+  stats: ${eval.dataset_name}
+  keys_to_cache:
+    # Discrete-action env: cache only proprio. The 1-D int64 `action`
+    # column would build a StandardScaler whose inverse_transform breaks
+    # WorldModelPolicy.get_action (ValueError: Expected 2D array).
+    - proprio
+
+seed: 42
+policy: random # ckpt name or random
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  # Trained with frameskip:1, so the action encoder expects num_actions
+  # per plan step; action_block > 1 feeds a wider tensor (RuntimeError
+  # channel mismatch).
+  action_block: 1
+
+# evaluation from dataset (replay BFS expert trajectories)
+eval:
+  num_eval: 50
+  goal_offset_steps: 25
+  eval_budget: 50
+  img_size: 96
+  dataset_name: labmaze/bfs_val_v0/combined.h5
+  callables:
+    # The maze layout is selected by the maze.seed variation (replayed
+    # via `variation_values` in evaluate_from_dataset). We then override
+    # the agent (yx + heading) and the goal cell from proprio columns.
+    - method: set_state_from_proprio
+      args:
+        proprio:
+          value: proprio
+    - method: set_goal_from_proprio
+      args:
+        goal_proprio:
+          value: goal_proprio
+
+output:
+  filename: labmaze_results.txt
+
+decoder:
+  checkpoint: null        # path or HF id of trained decoder
+  n_visualized_samples: 1 # >1 only meaningful for LeWM_FM

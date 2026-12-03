@@ -1,0 +1,21 @@
+# @package _global_
+# LeWM on PushT — flow-matching predictor only; encoder, projector, and
+# action_encoder are frozen from pusht_lewm_ar_official.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_pusht_fm_frozen_enc
+
+defaults:
+  - override /data: pusht
+  - _self_
+
+output_model_name: pusht_lewm_fm_frozen_enc
+freeze_encoder: true
+pretrained_model_name: pusht_lewm_ar/weights_epoch_55.pt
+
+wandb:
+  enabled: true
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: pusht-fm-frozen-enc-run1

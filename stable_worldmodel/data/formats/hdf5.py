@@ -131,18 +131,49 @@ class HDF5Dataset(Dataset):
 
         return self.transform(steps) if self.transform else steps
 
+    # Aliases accepted for the per-row episode index. Legacy datasets
+    # written before this column existed only carry `ep_len`/`ep_offset`
+    # metadata; `episode_idx` is the canonical name, `ep_idx` the name
+    # used by older collection pipelines.
+    _EPISODE_IDX_ALIASES = ('episode_idx', 'ep_idx')
+
     def _get_col(self, col: str) -> np.ndarray:
         if col in self._cache:
             return self._cache[col]
         self._open()
-        return self.h5_file[col][:]
+        if col in self.h5_file:
+            return self.h5_file[col][:]
+        # Legacy datasets don't store episode/step indices as explicit
+        # columns — synthesize them from ep_len/ep_offset instead of
+        # raising a bare h5py KeyError, and cache the result.
+        if col in self._EPISODE_IDX_ALIASES:
+            self._cache[col] = np.repeat(
+                np.arange(len(self.lengths), dtype=np.int64), self.lengths
+            )
+            return self._cache[col]
+        if col == 'step_idx':
+            self._cache[col] = np.concatenate(
+                [np.arange(int(n), dtype=np.int64) for n in self.lengths]
+            )
+            return self._cache[col]
+        raise KeyError(f"column '{col}' not found in {self.h5_path}")
 
     def get_col_data(self, col: str) -> np.ndarray:
         return self._get_col(col)
 
     def get_row_data(self, row_idx: int | list[int]) -> dict:
         self._open()
-        return {col: self.h5_file[col][row_idx] for col in self._keys}
+        out = {}
+        for col in self._keys:
+            if col in self._cache:
+                out[col] = self._cache[col][row_idx]
+            elif col in self.h5_file:
+                out[col] = self.h5_file[col][row_idx]
+            else:
+                # Synthesized legacy index columns — or a KeyError for
+                # anything else, matching `_get_col`.
+                out[col] = self._get_col(col)[row_idx]
+        return out
 
     def merge_col(
         self,

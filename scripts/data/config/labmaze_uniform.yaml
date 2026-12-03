@@ -1,0 +1,16 @@
+# Train collection for ``swm/LabMaze-Large-Far-v0`` (uniform wall color
+# from ``visual.wall_color``). Inherits the gradient-train collection
+# (``labmaze.yaml``) and overrides only the env / dataset name.
+#
+# Usage:
+#   python scripts/data/collect_labmaze.py --config-name labmaze_uniform
+#
+# Output: ``$STABLEWM_HOME/datasets/labmaze/bfs_large_far_v0/``
+# Merge shards afterwards with ``swm merge``.
+
+defaults:
+  - labmaze
+  - _self_
+
+env_name: swm/LabMaze-Large-Far-v0
+dataset_name: labmaze/bfs_large_far_v0

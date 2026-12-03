@@ -1,0 +1,53 @@
+defaults:
+  - launcher: local
+  - solver: categorical_cem
+  - objective: goal_mse
+  - _self_
+
+# Discrete-native default (categorical CEM over `swm/LabMaze-Large-Far-
+# v0`). For the simplex-relaxed continuous twin, use
+# `--config-name labmaze_large_far_uniform_simplex`.
+world:
+  env_name: swm/LabMaze-Large-Far-v0
+  num_envs: ${eval.num_eval}
+  max_episode_steps: ??? # set at runtime in eval_wm.py
+  goal_conditioned: true
+
+dataset:
+  stats: ${eval.dataset_name}
+  keys_to_cache:
+    # Discrete-action env: cache only proprio. The 1-D int64 `action`
+    # column would build a StandardScaler whose inverse_transform breaks
+    # WorldModelPolicy.get_action (ValueError: Expected 2D array).
+    - proprio
+
+seed: 42
+policy: random # ckpt name or random
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  # Trained with frameskip:1, so the action encoder expects num_actions
+  # per plan step; action_block > 1 feeds a wider tensor (RuntimeError
+  # channel mismatch).
+  action_block: 1
+
+# evaluation from dataset (replay BFS expert trajectories to far goals)
+eval:
+  num_eval: 50
+  goal_offset_steps: 25
+  eval_budget: 50
+  img_size: 96
+  dataset_name: labmaze/bfs_large_far_v0_val/combined.h5
+  callables:
+    - method: set_state_from_proprio
+      args:
+        proprio:
+          value: proprio
+    - method: set_goal_from_proprio
+      args:
+        goal_proprio:
+          value: goal_proprio
+
+output:
+  filename: labmaze_large_far_uniform_results.txt

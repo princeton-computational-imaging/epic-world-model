@@ -5,6 +5,7 @@ defaults:
   - _self_
 
 
+subdir: ${hydra:job.id}
 output_model_name: dinoiql
 dataset_name: pusht_expert_train.h5
 

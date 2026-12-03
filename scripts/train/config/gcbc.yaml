@@ -6,6 +6,7 @@ defaults:
   - _self_ # applied last so the `data:` overrides below win over data/pusht.yaml
 
 
+subdir: ${hydra:job.id}
 output_model_name: dinogcbc
 
 trainer:

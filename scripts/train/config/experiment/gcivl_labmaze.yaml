@@ -1,0 +1,12 @@
+# @package _global_
+# GCIVL on labmaze.
+#
+# Usage:
+#   python scripts/train/gcivl.py +experiment=gcivl_labmaze
+
+dataset_name: labmaze/bfs_large_far_gradient_v0/combined.h5
+frameskip: 1
+dinowm:
+  action_dim: 5
+
+output_model_name: labmaze_gcivl

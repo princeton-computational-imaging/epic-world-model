@@ -8,6 +8,7 @@ import torch
 
 from stable_worldmodel.data.normalization import (
     IdentityScaler,
+    OneHotEncoder,
     PercentileScaler,
     ZScoreScaler,
     get_scaler,
@@ -126,6 +127,47 @@ def test_percentile_torch_tensor():
     assert isinstance(y, torch.Tensor)
     assert y.min() >= -1.0 - 1e-6
     assert y.max() <= 1.0 + 1e-6
+
+
+# ─── OneHotEncoder ────────────────────────────────────────────────────────────
+
+
+def test_one_hot_encoder_encodes_valid_indices():
+    enc = OneHotEncoder(4)
+    out = enc(torch.tensor([0, 2, 3]))
+    assert out.dtype == torch.float32
+    torch.testing.assert_close(
+        out,
+        torch.tensor(
+            [
+                [1.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 1.0, 0.0],
+                [0.0, 0.0, 0.0, 1.0],
+            ]
+        ),
+    )
+
+
+def test_one_hot_encoder_preserves_leading_dims():
+    enc = OneHotEncoder(3)
+    out = enc(torch.zeros((2, 5), dtype=torch.int64))
+    assert out.shape == (2, 5, 3)
+
+
+def test_one_hot_encoder_masks_out_of_range_to_zero_rows():
+    enc = OneHotEncoder(4)
+    sentinel = torch.iinfo(torch.int64).min  # writer's NaN analogue
+    out = enc(torch.tensor([1, -1, 4, sentinel]))
+    torch.testing.assert_close(out[0], torch.tensor([0.0, 1.0, 0.0, 0.0]))
+    assert torch.all(out[1:] == 0)
+
+
+def test_one_hot_encoder_round_trips_through_pickle():
+    enc = OneHotEncoder(5)
+    restored = pickle.loads(pickle.dumps(enc))
+    x = torch.tensor([0, 3, -1, 7])
+    torch.testing.assert_close(restored(x), enc(x))
+    assert restored.num_classes == 5
 
 
 # ─── get_scaler ───────────────────────────────────────────────────────────────

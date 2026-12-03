@@ -1,3 +1,7 @@
+from stable_worldmodel.wrapper.discrete import (
+    SimplexRelaxedDiscrete,
+    make_simplex_relaxed_labmaze,
+)
 from stable_worldmodel.wrapper.default import (
     AddPixelsWrapper,
     EnsureGoalInfoWrapper,
@@ -48,9 +52,11 @@ __all__ = [
     'RandomShiftWrapper',
     'ResizeGoalWrapper',
     'ResolutionWrapper',
+    'SimplexRelaxedDiscrete',
     'constant',
     'cosine',
     'exponential',
     'linear',
+    'make_simplex_relaxed_labmaze',
     'sinusoidal',
 ]

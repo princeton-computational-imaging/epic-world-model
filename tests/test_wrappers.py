@@ -1751,3 +1751,111 @@ def test_mega_wrapper_custom_image_shape(minimal_env):
     # Both pixels and goal should be resized to custom shape
     assert result_info['pixels'].shape == (128, 256, 3)
     assert result_info['goal'].shape == (128, 256, 3)
+
+
+##########################################
+## test SimplexRelaxedDiscrete wrapper ##
+##########################################
+
+
+class _MinimalDiscreteEnv(gym.Env):
+    """Minimal Discrete-action env for exercising the wrapper end to end."""
+
+    metadata = {'render_modes': []}
+
+    def __init__(self, n: int = 4):
+        super().__init__()
+        self.action_space = gym.spaces.Discrete(n)
+        self.observation_space = gym.spaces.Box(low=0, high=1, shape=(1,))
+        self._step_count = 0
+
+    def reset(self, *, seed=None, options=None):
+        import numpy as np
+
+        super().reset(seed=seed)
+        self._step_count = 0
+        return np.zeros((1,), dtype=np.float32), {'last_action': None}
+
+    def step(self, action):
+        import numpy as np
+
+        self._step_count += 1
+        terminated = self._step_count >= 3
+        return (
+            np.zeros((1,), dtype=np.float32),
+            0.0,
+            terminated,
+            False,
+            {'last_action': action},
+        )
+
+
+def test_simplex_relaxed_discrete_rejects_non_discrete_action_space():
+    """Wrapping a non-Discrete env must raise TypeError."""
+    env = MagicMock(spec=gym.Env)
+    env.action_space = gym.spaces.Box(low=0, high=1, shape=(2,))
+    with pytest.raises(TypeError):
+        wrapper.SimplexRelaxedDiscrete(env)
+
+
+def test_simplex_relaxed_discrete_action_space_is_box_simplex():
+    """The wrapped action space is a Box of shape (n,) in [0, 1]."""
+    import numpy as np
+
+    env = _MinimalDiscreteEnv(n=5)
+    wrapped = wrapper.SimplexRelaxedDiscrete(env)
+
+    assert isinstance(wrapped.action_space, gym.spaces.Box)
+    assert wrapped.action_space.shape == (5,)
+    assert np.all(wrapped.action_space.low == 0.0)
+    assert np.all(wrapped.action_space.high == 1.0)
+
+
+def test_simplex_relaxed_discrete_action_returns_argmax():
+    """action() maps a box vector to the index of its largest entry."""
+    import numpy as np
+
+    env = _MinimalDiscreteEnv(n=4)
+    wrapped = wrapper.SimplexRelaxedDiscrete(env)
+
+    box_action = np.array([0.1, 0.05, 0.8, 0.05], dtype=np.float32)
+    discrete_action = wrapped.action(box_action)
+
+    assert isinstance(discrete_action, int)
+    assert discrete_action == 2
+    assert env.action_space.contains(discrete_action)
+
+
+def test_simplex_relaxed_discrete_roundtrip_reset_step():
+    """Reset/step round-trip through the wrapper on a Discrete env."""
+    import numpy as np
+
+    env = _MinimalDiscreteEnv(n=3)
+    wrapped = wrapper.SimplexRelaxedDiscrete(env)
+
+    obs, info = wrapped.reset()
+    assert wrapped.observation_space.contains(obs)
+
+    box_action = np.array([0.0, 1.0, 0.0], dtype=np.float32)
+    obs, reward, terminated, truncated, info = wrapped.step(box_action)
+
+    assert info['last_action'] == 1
+    assert wrapped.observation_space.contains(obs)
+
+
+def test_simplex_relaxed_discrete_wraps_cartpole():
+    """Wrapping a real gymnasium Discrete-action env (CartPole-v1) works."""
+    import numpy as np
+
+    env = gym.make('CartPole-v1')
+    wrapped = wrapper.SimplexRelaxedDiscrete(env)
+
+    assert isinstance(wrapped.action_space, gym.spaces.Box)
+    assert wrapped.action_space.shape == (2,)
+
+    obs, info = wrapped.reset(seed=0)
+    box_action = np.array([1.0, 0.0], dtype=np.float32)
+    obs, reward, terminated, truncated, info = wrapped.step(box_action)
+    assert wrapped.observation_space.contains(obs)
+
+    wrapped.close()

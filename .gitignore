@@ -228,5 +228,7 @@ lightning_logs/
 old_tests/
 results/
 local_scripts/
-CLAUDE.md
 uv.lock
+# Lightning EnvironmentDumpCallback writes these into the train cwd
+environment*.json
+requirements_frozen*.txt

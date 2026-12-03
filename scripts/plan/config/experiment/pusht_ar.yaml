@@ -1,0 +1,10 @@
+# @package _global_
+# Eval preset for the deterministic (AR) PushT LE-WM checkpoint.
+# No exploration — the AR predictor is deterministic.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name pusht \
+#       +experiment=pusht_ar policy=<ckpt>
+
+output:
+  filename: pusht_ar_results.txt

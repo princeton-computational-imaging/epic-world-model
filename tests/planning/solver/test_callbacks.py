@@ -13,6 +13,7 @@ from stable_worldmodel.planning.solver.callbacks import (
     EliteCostRecorder,
     EliteSpreadRecorder,
     GradNormRecorder,
+    LatentAnalysisCallback,
     MeanCostRecorder,
     MeanShiftRecorder,
     VarNormRecorder,
@@ -402,3 +403,273 @@ def test_solver_callbacks_reset_between_solves():
     solver(info)
     history_2 = cb.history
     assert len(history_1) == len(history_2)  # not accumulating
+
+
+###########################
+## LatentAnalysisCallback ##
+###########################
+
+
+class DummyCostModelWithAnalysis(DummyCostModel):
+    """Cost stub that also publishes a ``_last_analysis`` seam.
+
+    Stands in for an evaluator (e.g. ``ShootingCostEvaluator``) that stashes
+    objective-internal terms unreachable from the solver callback's own
+    per-iteration state (predicted embeddings, per-sample goal cost,
+    disagreement, encoded goal).
+    """
+
+    def __init__(self):
+        self._last_analysis = {
+            'final': torch.randn(2, 20, 4),
+            'goal_cost_per_sample': torch.randn(2, 20),
+            'disagreement': torch.randn(2, 20),
+            'z_goal': torch.randn(2, 4),
+            'note': 'not-a-tensor',
+        }
+
+
+def _state(step, current_bs=2, num_samples=20, topk=5, horizon=3, dim=2):
+    candidates = torch.randn(current_bs, num_samples, horizon, dim)
+    costs = candidates.pow(2).sum(dim=(-1, -2))
+    topk_vals, topk_inds = torch.topk(costs, k=topk, dim=1, largest=False)
+    batch_indices = torch.arange(current_bs).unsqueeze(1).expand(-1, topk)
+    topk_candidates = candidates[batch_indices, topk_inds]
+    mean = topk_candidates.mean(dim=1)
+    var = topk_candidates.std(dim=1)
+    return {
+        'step': step,
+        'candidates': candidates,
+        'costs': costs,
+        'topk_vals': topk_vals,
+        'topk_inds': topk_inds,
+        'topk_candidates': topk_candidates,
+        'mean': mean,
+        'var': var,
+        'prev_mean': None,
+        'prev_var': None,
+    }
+
+
+def test_latent_analysis_callback_final_only_default_skips_non_final():
+    cb = LatentAnalysisCallback(n_steps=3)
+    cb.reset()
+    cb.start_batch()
+    cb(**_state(step=0))
+    assert cb.last_analysis is None
+    cb(**_state(step=1))
+    assert cb.last_analysis is None
+    cb(**_state(step=2))
+    cb.end_solve()
+    assert cb.last_analysis is not None
+    assert {
+        'topk_inds',
+        'costs',
+        'topk_vals',
+        'topk_candidates',
+        'mean',
+    } <= cb.last_analysis.keys()
+    assert cb.last_analysis['topk_vals'].shape == (2, 5)
+    assert cb.last_analysis['mean'].shape == (2, 3, 2)
+    for v in cb.last_analysis.values():
+        assert isinstance(v, torch.Tensor)
+        assert v.device.type == 'cpu'
+
+
+def test_latent_analysis_callback_final_only_false_captures_every_step():
+    cb = LatentAnalysisCallback(final_only=False, n_steps=3)
+    cb.reset()
+    cb.start_batch()
+    cb(**_state(step=0))
+    assert cb.last_analysis is not None
+    first = cb.last_analysis
+    cb(**_state(step=1))
+    assert cb.last_analysis is not first  # overwritten by later step
+    cb.end_solve()
+    assert len(cb.history[0]) == 2  # every step recorded to history too
+
+
+def test_latent_analysis_callback_no_n_steps_still_ends_on_final():
+    """Without n_steps, every call captures but only the last one survives."""
+    cb = LatentAnalysisCallback()
+    cb.reset()
+    cb.start_batch()
+    cb(**_state(step=0))
+    cb(**_state(step=1))
+    last_state = _state(step=2)
+    cb(**last_state)
+    cb.end_solve()
+    assert torch.equal(cb.last_analysis['mean'], last_state['mean'])
+
+
+def test_latent_analysis_callback_reset_clears_last_analysis():
+    cb = LatentAnalysisCallback(n_steps=1)
+    cb.reset()
+    cb.start_batch()
+    cb(**_state(step=0))
+    assert cb.last_analysis is not None
+    cb.reset()
+    assert cb.last_analysis is None
+    assert cb.history == []
+
+
+def test_latent_analysis_callback_seam_merges_cost_last_analysis():
+    cost = DummyCostModelWithAnalysis()
+    cb = LatentAnalysisCallback(cost=cost, n_steps=1)
+    cb.reset()
+    cb.start_batch()
+    cb(**_state(step=0))
+    cb.end_solve()
+
+    analysis = cb.last_analysis
+    assert analysis['final'].shape == (2, 20, 4)
+    assert analysis['z_goal'].shape == (2, 4)
+    assert analysis['note'] == 'not-a-tensor'
+    for k in ('final', 'goal_cost_per_sample', 'disagreement', 'z_goal'):
+        assert isinstance(analysis[k], torch.Tensor)
+        assert analysis[k].device.type == 'cpu'
+
+
+def test_latent_analysis_callback_no_seam_when_cost_lacks_attribute():
+    cb = LatentAnalysisCallback(cost=DummyCostModel(), n_steps=1)
+    cb.reset()
+    cb.start_batch()
+    cb(**_state(step=0))
+    cb.end_solve()
+    assert set(cb.last_analysis.keys()) == {
+        'topk_inds',
+        'costs',
+        'topk_vals',
+        'topk_candidates',
+        'mean',
+    }
+
+
+class DummyCostModelWithObjectiveAnalysis(DummyCostModel):
+    """Plain evaluator stub whose *objective* publishes the stash.
+
+    Mirrors ``ShootingCostEvaluator`` wrapping an
+    ``ExplorationCost(capture_analysis=True)``: the evaluator itself
+    exposes no ``_last_analysis``, only ``cost.objective`` does.
+    """
+
+    def __init__(self):
+        class _Objective:
+            _last_analysis = {
+                'final': torch.randn(2, 20, 4),
+                'disagreement': torch.randn(2, 20),
+                'z_goal': torch.randn(2, 4),
+            }
+
+        self.objective = _Objective()
+
+
+def test_latent_analysis_callback_falls_back_to_objective_seam():
+    """No evaluator-level stash -> cost.objective._last_analysis wins."""
+    cost = DummyCostModelWithObjectiveAnalysis()
+    cb = LatentAnalysisCallback(cost=cost, n_steps=1)
+    cb.reset()
+    cb.start_batch()
+    cb(**_state(step=0))
+    cb.end_solve()
+
+    analysis = cb.last_analysis
+    assert analysis['final'].shape == (2, 20, 4)
+    assert analysis['disagreement'].shape == (2, 20)
+    assert analysis['z_goal'].shape == (2, 4)
+    for k in ('final', 'disagreement', 'z_goal'):
+        assert analysis[k].device.type == 'cpu'
+
+
+def test_latent_analysis_callback_warns_once_when_seam_missing():
+    """A wired cost with no stash anywhere warns exactly once."""
+    from loguru import logger
+
+    records = []
+    sink_id = logger.add(records.append, level='WARNING')
+    try:
+        cb = LatentAnalysisCallback(cost=DummyCostModel(), n_steps=1)
+        for _ in range(2):  # two solves, still a single warning
+            cb.reset()
+            cb.start_batch()
+            cb(**_state(step=0))
+            cb.end_solve()
+    finally:
+        logger.remove(sink_id)
+
+    warnings = [r for r in records if 'LatentAnalysisCallback' in str(r)]
+    assert len(warnings) == 1
+    assert 'capture_analysis=True' in str(warnings[0])
+
+
+def test_latent_analysis_callback_no_warning_without_cost():
+    """cost=None is a supported configuration and must stay silent."""
+    from loguru import logger
+
+    records = []
+    sink_id = logger.add(records.append, level='WARNING')
+    try:
+        cb = LatentAnalysisCallback(n_steps=1)
+        cb.reset()
+        cb.start_batch()
+        cb(**_state(step=0))
+        cb.end_solve()
+    finally:
+        logger.remove(sink_id)
+
+    assert not [r for r in records if 'LatentAnalysisCallback' in str(r)]
+
+
+def test_latent_analysis_callback_with_cem_solver():
+    """Attach the callback to a real CEMSolver run end-to-end."""
+    cost = DummyCostModelWithAnalysis()
+    cb = LatentAnalysisCallback(cost=cost, n_steps=3)
+    solver = CEMSolver(
+        cost=cost,
+        n_steps=3,
+        num_samples=20,
+        batch_size=2,
+        topk=5,
+        callbacks=[cb],
+    )
+    action_space = gym_spaces.Box(
+        low=-1, high=1, shape=(2, 2), dtype=np.float32
+    )
+    config = PlanConfig(horizon=3, receding_horizon=2)
+    solver.configure(action_space=action_space, n_envs=2, config=config)
+
+    info = {'pixels': torch.randn(2, 1, 3, 8, 8)}
+    out = solver(info)
+
+    assert 'callbacks' in out
+    assert cb.output_key in out['callbacks']
+    assert cb.last_analysis is not None
+    assert cb.last_analysis['topk_vals'].shape == (2, 5)
+    assert cb.last_analysis['mean'].shape == (2, 3, 2)
+    # seam-merged evaluator internals also present
+    assert cb.last_analysis['final'].shape == (2, 20, 4)
+
+
+def test_latent_analysis_callback_resets_between_solves():
+    cost = DummyCostModelWithAnalysis()
+    cb = LatentAnalysisCallback(cost=cost, n_steps=3)
+    solver = CEMSolver(
+        cost=cost,
+        n_steps=3,
+        num_samples=20,
+        batch_size=2,
+        topk=5,
+        callbacks=[cb],
+    )
+    action_space = gym_spaces.Box(
+        low=-1, high=1, shape=(2, 2), dtype=np.float32
+    )
+    config = PlanConfig(horizon=3, receding_horizon=2)
+    solver.configure(action_space=action_space, n_envs=2, config=config)
+    info = {'pixels': torch.randn(2, 1, 3, 8, 8)}
+
+    solver(info)
+    assert len(cb.history) == 1  # one batch's worth of history
+    solver(info)
+    assert len(cb.history) == 1  # reset before the second solve, not stacked
+    assert cb.last_analysis is not None

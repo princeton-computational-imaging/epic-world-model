@@ -1,0 +1,10 @@
+# @package _global_
+# PREJEPA on car_racing.
+#
+# Usage:
+#   python scripts/train/prejepa.py +experiment=prejepa_car_racing
+
+dataset_name: car_racing/heuristic_v0/combined.h5
+frameskip: 5
+
+output_model_name: car_racing_prejepa

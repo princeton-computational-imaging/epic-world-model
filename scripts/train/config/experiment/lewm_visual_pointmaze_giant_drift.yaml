@@ -1,0 +1,27 @@
+# @package _global_
+# LeWM on VisualPointMaze (giant) — drifting predictor.
+# Single-tau [0.1]; tau scan on the small maze showed multi-tau forces
+# saturate, so single-tau is the cleanest configuration.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py \
+#     +experiment=lewm_visual_pointmaze_giant_drift
+
+defaults:
+  - override /data: visual_pointmaze_giant
+  - _self_
+
+output_model_name: visual_pointmaze_giant_lewm_drift
+
+predictor:
+  type: drift
+  taus: [0.1]
+  dropout: 0.0
+  emb_dropout: 0.0
+
+wandb:
+  enabled: True
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: visual_pointmaze-giant-drift-run1

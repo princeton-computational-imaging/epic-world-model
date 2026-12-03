@@ -1,0 +1,48 @@
+# RoboCasa NavigateKitchen collection with the greedy base waypoint
+# expert (no obstacle avoidance -> some episodes fail; see
+# collect_robocasa_nav.py's docstring for the format asymmetry vs the
+# externally-sourced ``robocasa_hdf5`` cosmos/GR00T demo files).
+#
+# Requires the dedicated robocasa venv (docs/guides/robocasa.md), a GPU
+# node, and MUJOCO_GL=egl / PYOPENGL_PLATFORM=egl for headless
+# rendering. RoboCasa sims are heavy (GB-scale memory plus one EGL
+# context per env, single-process EnvPool) -- scale throughput via
+# more SLURM array jobs / num_shards, not world.num_envs.
+
+defaults:
+  - _self_
+  - launcher/local
+
+hydra:
+  output_subdir: null
+  mode: MULTIRUN
+  run:
+    dir: .
+
+env_name: swm/RoboCasaNavigateKitchen-v0
+cache_dir: null
+dataset_name: robocasa_nav_kitchen/expert_v0
+
+world:
+  num_envs: 2
+  max_episode_steps: 400
+  image_shape: [224, 224]
+  goal_conditioned: true
+
+policy:
+  pos_tol: 0.15
+  align_tol: 0.25
+  fwd_gain: 1.0
+  turn_gain: 1.0
+  action_noise_p: 0.0
+
+seed: 3072
+num_traj: 100
+num_shards: 4
+
+# Resample the sim scene layout seed on every reset so episodes are
+# diverse and, since the seed is recorded as a variation.rng_seed
+# column, replayable via dataset-driven eval.
+options:
+  variation:
+    - rng_seed

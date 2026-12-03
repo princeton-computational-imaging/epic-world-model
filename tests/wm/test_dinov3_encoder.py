@@ -1,0 +1,102 @@
+"""Tests for the frozen DINOv3 encoder (``wm.dinov3_encoder``).
+
+A synthetic checkpoint in the mirrored ``xysun917/dinov3-vits16`` key layout
+(random weights) is written to ``tmp_path`` so the strict remap into
+``transformers.DINOv3ViTModel`` is exercised without the real weights.
+"""
+
+import pytest
+import torch
+
+pytest.importorskip('transformers')
+try:
+    from transformers import DINOv3ViTModel  # noqa: F401
+except ImportError:  # pragma: no cover - old transformers
+    pytest.skip('transformers lacks DINOv3ViTModel', allow_module_level=True)
+
+from stable_worldmodel.wm.dinov3_encoder import (
+    FrozenDINOv3Encoder,
+    build_frozen_dinov3,
+)
+
+H, FF, L, R = 384, 1536, 12, 4
+
+
+def _fake_checkpoint(path):
+    g = torch.Generator().manual_seed(0)
+
+    def r(*shape):
+        return torch.randn(*shape, generator=g) * 0.02
+
+    sd = {
+        'cls_token': r(1, 1, H),
+        'storage_tokens': r(1, R, H),
+        'mask_token': r(1, H),
+        'patch_embed.proj.weight': r(H, 3, 16, 16),
+        'patch_embed.proj.bias': r(H),
+        'rope_embed.periods': torch.ones(16, dtype=torch.bfloat16),
+        'norm.weight': torch.ones(H),
+        'norm.bias': torch.zeros(H),
+    }
+    for i in range(L):
+        s = f'blocks.{i}.'
+        sd[s + 'norm1.weight'] = torch.ones(H)
+        sd[s + 'norm1.bias'] = torch.zeros(H)
+        sd[s + 'attn.qkv.weight'] = r(3 * H, H)
+        sd[s + 'attn.qkv.bias'] = r(3 * H)
+        sd[s + 'attn.qkv.bias_mask'] = torch.ones(3 * H)
+        sd[s + 'attn.proj.weight'] = r(H, H)
+        sd[s + 'attn.proj.bias'] = r(H)
+        sd[s + 'ls1.gamma'] = torch.full((H,), 1e-2)
+        sd[s + 'norm2.weight'] = torch.ones(H)
+        sd[s + 'norm2.bias'] = torch.zeros(H)
+        sd[s + 'mlp.fc1.weight'] = r(FF, H)
+        sd[s + 'mlp.fc1.bias'] = r(FF)
+        sd[s + 'mlp.fc2.weight'] = r(H, FF)
+        sd[s + 'mlp.fc2.bias'] = r(H)
+        sd[s + 'ls2.gamma'] = torch.full((H,), 1e-2)
+    torch.save(sd, path)
+    return str(path)
+
+
+@pytest.fixture(scope='module')
+def weights(tmp_path_factory):
+    return _fake_checkpoint(tmp_path_factory.mktemp('dino') / 'w.pth')
+
+
+def test_output_is_meanpatch_at_position_zero(weights):
+    enc = build_frozen_dinov3(weights_path=weights)
+    x = torch.randn(2, 3, 224, 224)
+    # kwargs from LeWM.encode must be accepted and ignored
+    out = enc(x, interpolate_pos_encoding=True).last_hidden_state
+    assert out.shape == (2, 1, H)
+    with torch.no_grad():
+        lhs = enc.model(x).last_hidden_state
+    assert lhs.shape[1] == 1 + R + 14 * 14
+    torch.testing.assert_close(out[:, 0], lhs[:, 1 + R :].mean(dim=1))
+
+
+def test_frozen_and_stays_eval(weights):
+    enc = FrozenDINOv3Encoder(weights_path=weights)
+    assert not any(p.requires_grad for p in enc.parameters())
+    enc.train()
+    assert not enc.model.training
+    out = enc(torch.randn(1, 3, 224, 224)).last_hidden_state
+    assert not out.requires_grad
+
+
+def test_factory_absorbs_scratch_vit_kwargs(weights):
+    enc = build_frozen_dinov3(
+        weights_path=weights,
+        size='tiny',
+        patch_size=14,
+        image_size=224,
+        pretrained=False,
+        use_mask_token=False,
+    )
+    assert isinstance(enc, FrozenDINOv3Encoder)
+
+
+def test_unsupported_reduction_raises(weights):
+    with pytest.raises(ValueError):
+        FrozenDINOv3Encoder(weights_path=weights, reduction='cls')

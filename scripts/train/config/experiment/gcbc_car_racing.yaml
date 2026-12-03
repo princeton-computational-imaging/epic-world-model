@@ -1,0 +1,21 @@
+# @package _global_
+# GCBC on car_racing.
+#
+# Usage:
+#   python scripts/train/gcbc.py +experiment=gcbc_car_racing
+
+defaults:
+  - override /data: car_racing
+  - _self_
+
+wm:
+  action_dim: 3
+
+# gcbc.yaml's _self_ pins data.dataset.frameskip back to 1 after the data
+# group; dev trained with frameskip 5 (5-step action chunks), so restore it
+# here (experiment merges last).
+data:
+  dataset:
+    frameskip: 5
+
+output_model_name: car_racing_gcbc

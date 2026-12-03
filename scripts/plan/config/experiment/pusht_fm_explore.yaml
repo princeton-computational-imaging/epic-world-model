@@ -1,0 +1,23 @@
+# @package _global_
+# Eval preset for the flow-matching PushT LE-WM checkpoint with
+# exploration-aware CEM (disagreement bonus).
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name pusht \
+#       +experiment=pusht_fm_explore policy=<ckpt>
+
+defaults:
+  - override /objective: exploration
+  - _self_
+
+output:
+  filename: pusht_fm_explore_results_0.08_5steps.txt
+
+# Exploration objective knobs (ExplorationCost). The original runs used
+# n_flow_steps: 5 (flow Euler steps); that is a model setting and is not
+# set by this preset.
+objective:
+  n_samples: 5
+  disagreement_weight: 0.08
+  disagreement_signal: pairwise_dist
+  normalize: zscore

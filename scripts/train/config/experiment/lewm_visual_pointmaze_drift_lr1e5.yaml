@@ -1,0 +1,29 @@
+# @package _global_
+# LeWM on VisualPointMaze — drifting predictor at lower LR (1e-5 vs
+# default 5e-5). Drift's gradient is unit-norm `-V`, so the effective
+# LR is decoupled from data scale (unlike MSE) — the default may be
+# too aggressive.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py \
+#     +experiment=lewm_visual_pointmaze_drift_lr1e5
+
+defaults:
+  - override /data: visual_pointmaze
+  - _self_
+
+output_model_name: visual_pointmaze_lewm_drift_lr1e5
+
+predictor:
+  type: drift
+  taus: [0.02, 0.05, 0.2]
+
+optimizer:
+  lr: 1e-5
+
+wandb:
+  enabled: true
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: visual_pointmaze-drift-lr1e5-run1

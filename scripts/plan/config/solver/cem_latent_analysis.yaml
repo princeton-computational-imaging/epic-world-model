@@ -1,0 +1,24 @@
+# CEM solver with latent-analysis capture.
+#
+# Extends solver/cem.yaml with a `callbacks` list that attaches a
+# LatentAnalysisCallback. After each solver.solve(), the callback stashes
+# the final-iteration planning diagnostics on `cb.last_analysis`:
+#   - solver-level: topk_inds, costs, topk_vals, topk_candidates, mean
+#   - evaluator seam (only when the solver's `cost` is an
+#     ExploringCostEvaluator(capture_analysis=True)): final,
+#     goal_cost_per_sample, disagreement, cost, z_goal
+#
+# The callback's `cost` is left null in the config and injected at
+# runtime by the eval script (eval_wm.py / eval_wm_latent_analysis.py)
+# with the SAME evaluator instance passed to the solver, so the
+# `_last_analysis` seam lines up. `n_steps` mirrors the solver's so the
+# callback captures only the final CEM iteration (dev semantics).
+defaults:
+  - cem
+  - _self_
+
+callbacks:
+  - _target_: stable_worldmodel.planning.solver.callbacks.LatentAnalysisCallback
+    cost: null
+    final_only: true
+    n_steps: ${solver.n_steps}

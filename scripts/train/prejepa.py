@@ -3,6 +3,7 @@ from pathlib import Path
 
 import hydra
 import lightning as pl
+import numpy as np
 import stable_pretraining as spt
 import stable_worldmodel as swm
 import torch
@@ -28,6 +29,13 @@ def get_img_preprocessor(source, target, img_size=224):
     return spt.data.transforms.Compose(
         spt.data.transforms.ToImage(**stats, source=source, target=target),
         spt.data.transforms.Resize(img_size, source=source, target=target),
+    )
+
+
+def get_one_hot_transform(num_classes: int, source: str, target: str):
+    """One-hot a 1-D integer (Discrete) column; picklable (spawn-safe)."""
+    return spt.data.transforms.WrapTorchTransform(
+        swm.data.OneHotEncoder(num_classes), source=source, target=target
     )
 
 
@@ -96,7 +104,12 @@ def _strip_action_dims(tensor, action_range):
 def dinowm_forward(self, batch, stage, cfg):
     """Encode observations, predict next states, compute losses."""
     for key in self.model.extra_encoders:
-        batch[key] = torch.nan_to_num(batch[key], 0.0).squeeze()
+        x = torch.nan_to_num(batch[key].float(), 0.0)
+        # Ensure 3D (B, T, D) — one-hot discrete or continuous actions are
+        # already (B, T, D); guard against accidental 2D from legacy squeeze.
+        if x.dim() == 2:
+            x = x.unsqueeze(-1)
+        batch[key] = x
 
     batch = self.model.encode(
         batch,
@@ -178,10 +191,20 @@ def run(cfg):
         keys_to_cache=encoding_keys,
     )
 
-    normalizers = [
-        get_column_normalizer(dataset, col, col)
-        for col in cfg.wm.get('encoding', {})
-    ]
+    normalizers = []
+    for col in cfg.wm.get('encoding', {}):
+        arr = np.asarray(dataset.get_col_data(col))
+        if arr.ndim == 1 and np.issubdtype(arr.dtype, np.integer):
+            # Discrete action/observation column (e.g. LabMaze,
+            # MiniWorldRoom) — one-hot instead of z-scoring.
+            n = cfg.get('num_actions')
+            if n is None:
+                raise ValueError(
+                    f"Column '{col}' is 1-D integer but num_actions is not set in config."
+                )
+            normalizers.append(get_one_hot_transform(int(n), col, col))
+        else:
+            normalizers.append(get_column_normalizer(dataset, col, col))
 
     if cfg.backbone.get('is_video_encoder', False):
         processor = AutoVideoProcessor.from_pretrained(cfg.backbone.name)
@@ -206,10 +229,17 @@ def run(cfg):
                 raise ValueError(
                     f"Encoding key '{key}' not found in dataset columns."
                 )
-            dim = dataset.get_dim(key)
-            cfg.extra_dims[key] = (
-                dim if key != 'action' else dim * cfg.frameskip
-            )
+            arr = np.asarray(dataset.get_col_data(key))
+            if arr.ndim == 1 and np.issubdtype(arr.dtype, np.integer):
+                n = int(cfg.get('num_actions', 1))
+                cfg.extra_dims[key] = (
+                    n * cfg.frameskip if key == 'action' else n
+                )
+            else:
+                dim = dataset.get_dim(key)
+                cfg.extra_dims[key] = (
+                    dim if key != 'action' else dim * cfg.frameskip
+                )
 
     rnd_gen = torch.Generator().manual_seed(cfg.seed)
     train_set, val_set = spt.data.random_split(

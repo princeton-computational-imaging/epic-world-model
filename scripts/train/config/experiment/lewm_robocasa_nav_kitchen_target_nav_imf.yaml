@@ -1,0 +1,45 @@
+# @package _global_
+# LeWM-FM on RoboCasa NavigateKitchen (target split, nav-only
+# actions) — iMeanFlow predictor (one-step at rollout: ~10x cheaper
+# planning than the 10-step flow predictor).
+#
+# Usage:
+#   python scripts/train/lewm_fm.py \
+#       +experiment=lewm_robocasa_nav_kitchen_target_nav_imf
+
+defaults:
+  - override /data: robocasa_nav_kitchen_target_nav
+  - _self_
+
+predictor:
+  type: imf
+  p_mean: -0.4
+  p_std: 1.0
+  data_proportion: 0.5
+  norm_p: 1.0
+  norm_eps: 0.01
+  aux_v_weight: 1.0
+  use_adp_loss: false
+  dropout: 0.0
+  emb_dropout: 0.0
+
+model:
+  # canonical 1-NFE iMeanFlow inference (per the lewm_fm.yaml note:
+  # 10 for flow, 1 for one-step predictors). Only affects rollout —
+  # training never reads n_flow_steps.
+  n_flow_steps: 1
+
+trainer:
+  # 500 * 127 batches/epoch = 63,500 optimizer steps, matching the
+  # visual_antmaze_giant reference (61,900); the fm/imf robocasa runs
+  # at 100 epochs only reached 12,700 steps.
+  max_epochs: 500
+
+# Checkpoints are 71 MB each; at the default epoch_interval=1 a
+# 500-epoch run would write 36 GB and blow the home quota. Save every
+# 25 epochs instead (final epoch is always force-saved).
+ckpt_epoch_interval: 25
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-nav-imf-run1

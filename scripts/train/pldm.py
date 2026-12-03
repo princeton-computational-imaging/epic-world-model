@@ -181,7 +181,10 @@ def run(cfg):
                 'warmup_steps': max(1, int(0.01 * total_steps)),
                 'max_steps': total_steps,
             },
-            'interval': 'epoch',
+            # warmup_steps / max_steps count optimizer steps, so the
+            # scheduler must step per batch (was 'epoch': warmup never
+            # finished and the cosine decay never ran).
+            'interval': 'step',
         }
 
     data_module = spt.data.DataModule(train=train, val=val)

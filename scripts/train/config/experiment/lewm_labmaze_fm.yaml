@@ -1,0 +1,18 @@
+# @package _global_
+# LeWM on swm/LabMaze-v0 — flow-matching predictor.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_labmaze_fm
+
+defaults:
+  - override /data: labmaze
+  - _self_
+
+output_model_name: labmaze_lewm_fm
+
+wandb:
+  enabled: true
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: labmaze-fm-run1

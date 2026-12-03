@@ -1,0 +1,39 @@
+# @package _global_
+# LeWM (auto-regressive) on RoboCasa NavigateKitchen (target split) with a
+# FROZEN DINOv3-ViT-S/16 encoder (mean-pooled patch tokens, 384-d).
+#
+# Only the dynamics/predictor + projector + action encoder train on top of the
+# frozen backbone. Encoder weights load from $DINOV3_WEIGHTS_PATH when set
+# — see stable_worldmodel/wm/dinov3_encoder.py.
+#
+# Hyperparameters are IDENTICAL to the non-dino ar run for a clean comparison;
+# only embed_dim (192->384) and the encoder block change. New output_model_name
+# so the from-scratch ckpts are not clobbered.
+#
+# Usage:
+#   python scripts/train/lewm.py +experiment=lewm_robocasa_nav_kitchen_target_ar_dino3
+
+defaults:
+  # 3-D base-only action (dims 7,8,9): matches the published dino3
+  # checkpoints (action_encoder input_dim 15 = 3 x frameskip 5).
+  - override /data: robocasa_nav_kitchen_target_nav
+  - _self_
+
+# DINOv3-ViT-S/16 hidden size. Cascades to projector / predictor / pred_proj /
+# action_encoder dims (all reference ${embed_dim}).
+embed_dim: 384
+
+# Separate checkpoint dir so the from-scratch ar ckpts survive.
+output_model_name: robocasa_nav_kitchen_target_lewm_ar_dino3
+
+model:
+  encoder:
+    _target_: stable_worldmodel.wm.dinov3_encoder.build_frozen_dinov3
+    weights_path: ${oc.env:DINOV3_WEIGHTS_PATH,null}
+    num_register_tokens: 4
+    reduction: meanpatch
+    freeze: true
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-ar-dino3-run1

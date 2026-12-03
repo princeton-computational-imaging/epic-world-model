@@ -1,0 +1,11 @@
+# @package _global_
+# PREJEPA on labmaze.
+#
+# Usage:
+#   python scripts/train/prejepa.py +experiment=prejepa_labmaze
+
+dataset_name: labmaze/bfs_large_far_gradient_v0/combined.h5
+frameskip: 1
+num_actions: 5  # one-hot classes for 1-D integer actions (LabMaze)
+
+output_model_name: labmaze_prejepa

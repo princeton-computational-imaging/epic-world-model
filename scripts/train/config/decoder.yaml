@@ -1,0 +1,59 @@
+defaults:
+  - _self_
+  - launcher: local
+
+wm_checkpoint: ???        # path or HF id of the pre-trained (frozen) world model
+output_model_name: decoder
+subdir: ${hydra:job.id}
+
+seed: 3072
+img_size: 224
+train_split: 0.9
+num_workers: 6
+save_every_n_epochs: 1
+
+# Dataset params (standalone, not the shared `data:` group — that group's
+# `num_steps` is defined in terms of `wm.history_size`/`wm.num_preds`, which
+# don't apply here since the decoder only ever needs single-frame batches).
+dataset:
+  name: pusht_expert_train.lance
+  frameskip: 1
+  keys_to_load:
+    - pixels
+
+trainer:
+  max_epochs: 50
+  devices: auto
+  accelerator: gpu
+  precision: bf16
+  gradient_clip_val: 1.0
+
+loader:
+  batch_size: 128
+  num_workers: ${num_workers}
+  drop_last: True
+  persistent_workers: True
+  prefetch_factor: 3
+  pin_memory: True
+  shuffle: True
+
+optimizer:
+  type: AdamW
+  lr: 1e-4
+  weight_decay: 1e-4
+
+# wandb.{enabled,config} come from the `launcher: local` default above,
+# same as every other trainer in this template.
+
+# Per-epoch reconstruction previews (PNG to disk; wandb when enabled).
+preview:
+  n_samples: 4
+  every_n_epochs: 1
+
+# Placeholder; the script rewrites _target_ + embed_dim/num_patches at
+# runtime once it has probed the loaded world model's latent shape.
+model_config:
+  _target_: stable_worldmodel.wm.decoder.CLSTokenDecoder
+  embed_dim: 192
+  img_size: ${img_size}
+  base_channels: 256

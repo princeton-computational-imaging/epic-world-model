@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for GCIQL on labmaze.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name labmaze \
+#       +experiment=labmaze_gciql policy=<ckpt>
+
+output:
+  filename: labmaze_gciql_results.txt

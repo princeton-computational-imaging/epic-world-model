@@ -396,6 +396,28 @@ class TestNeedsFlush:
         # no termination happened, no flush
         assert len(policy._flush_log) == 0
 
+    def test_flush_is_one_shot_when_policy_reads_a_copy(self):
+        # WorldModelPolicy pops `_needs_flush` from a processed copy, so
+        # World itself must clear the flag after the post-reset step.
+        world = _make_world(num_envs=1, max_steps=3)
+        flushes = []
+
+        class CopyReadingPolicy(RecordingPolicy):
+            def get_action(self, info_dict, **kwargs):
+                flag = dict(info_dict).pop('_needs_flush', None)
+                flushes.append(flag is not None and bool(flag[0]))
+                return np.zeros(
+                    (self.env.num_envs, *self.env.single_action_space.shape)
+                )
+
+        world.policy = CopyReadingPolicy()
+        world.policy.set_env(world.envs)
+        world._run(episodes=3, seed=0, mode='auto')
+
+        # 3 episodes x 3 steps; only the first step of episodes 2 and 3
+        # sees the flag
+        assert flushes == [False] * 3 + [True, False, False] * 2
+
 
 class TestEvaluate:
     def test_evaluate_returns_results(self):

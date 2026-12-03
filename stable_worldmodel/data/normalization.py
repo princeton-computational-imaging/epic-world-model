@@ -18,6 +18,7 @@ import torch
 
 __all__ = [
     'IdentityScaler',
+    'OneHotEncoder',
     'PercentileScaler',
     'ZScoreScaler',
     'get_scaler',
@@ -143,6 +144,30 @@ class PercentileScaler:
     def __call__(self, X):
         out = self.transform(X)
         return out.float() if isinstance(out, torch.Tensor) else out
+
+
+class OneHotEncoder:
+    """One-hot encode a 1-D integer (Discrete) column; picklable
+    (spawn-safe).
+
+    Boundary samples carry an out-of-range sentinel index (the integer
+    analogue of NaN written at sequence edges, e.g. INT64_MIN from the
+    dataset writer's left-shift). Any index outside ``[0, num_classes)``
+    maps to an all-zero one-hot row so the encoder sees "no action",
+    mirroring ``nan_to_num(0.0)`` on continuous-action paths.
+
+    Returns a float tensor of shape ``(*x.shape, num_classes)``.
+    """
+
+    def __init__(self, num_classes: int):
+        self.num_classes = int(num_classes)
+
+    def __call__(self, x):
+        idx = torch.as_tensor(x).long()
+        valid = (idx >= 0) & (idx < self.num_classes)
+        idx = torch.where(valid, idx, torch.zeros_like(idx))
+        oh = torch.nn.functional.one_hot(idx, self.num_classes).float()
+        return oh * valid.unsqueeze(-1).float()
 
 
 _SCALERS = {

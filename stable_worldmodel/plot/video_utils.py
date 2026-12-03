@@ -52,6 +52,13 @@ def save_panel_videos(video_dir, panels, fps: int = 15) -> None:
             c = np.full((ch, cw, 3), 250, dtype=np.uint8)
             for j, p in enumerate(env_panels):
                 frame = p[min(t, len(p) - 1)] if p.ndim == 4 else p
+                # Panels may come from sources at different resolutions
+                # (e.g. a 224 agent render vs a 96 dataset frame); fit each
+                # to the reference panel slot before blitting.
+                if frame.shape[:2] != (h, w):
+                    frame = np.asarray(
+                        Image.fromarray(frame).resize((w, h), Image.BILINEAR)
+                    )
                 x = pad + j * (w + gap)
                 c[pad : pad + h, x : x + w] = frame
             img = Image.fromarray(c)

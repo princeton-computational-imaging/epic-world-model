@@ -1,0 +1,49 @@
+# @package _global_
+# LeWM-FM on RoboCasa NavigateKitchen (target split) — flow-matching (fm)
+# predictor with a FROZEN DINOv3-ViT-S/16 encoder (mean-pooled patch tokens,
+# 384-d). This is the DINOv3 counterpart of the imf_dino3 run and the fm/imf
+# pair mirror the non-dino fm/imf pair exactly: imf overrides
+# `/predictor: imf` and sets `model.n_flow_steps: 1` (1-NFE), while fm keeps
+# the base `lewm_fm.yaml` default predictor (FlowMatchingPredictor, key
+# "flow") and the default `n_flow_steps` (10 Euler steps at rollout). Only the
+# predictor + projector + action encoder train on top of the frozen backbone.
+#
+# Hyperparameters are IDENTICAL to imf_dino3 except the predictor group and
+# n_flow_steps, for a clean fm-vs-imf comparison. New output_model_name so the
+# imf/ar dino3 ckpts are not clobbered.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_robocasa_nav_kitchen_target_fm_dino3
+
+defaults:
+  # 3-D base-only action (dims 7,8,9): matches the published dino3
+  # checkpoints (action_encoder input_dim 15 = 3 x frameskip 5).
+  - override /data: robocasa_nav_kitchen_target_nav
+  # No predictor override: base lewm_fm.yaml defaults to the flow-matching
+  # predictor (`predictor.type: flow`) — the fm counterpart of imf.
+  - _self_
+
+# DINOv3-ViT-S/16 hidden size. Cascades to projector / predictor /
+# action_encoder dims (all reference ${embed_dim}); the frozen 384-d meanpatch
+# is the projector input, and the trainable dynamics operate in that space.
+embed_dim: 384
+
+# Separate checkpoint dir so the imf/ar dino3 ckpts survive.
+output_model_name: robocasa_nav_kitchen_target_lewm_fm_dino3
+
+model:
+  # Flow-matching rollout uses 10 Euler integration steps (the LeWM_FM
+  # default). Unlike imf's 1-NFE, this makes planning ~10x costlier — see the
+  # eval budget/n_flow_steps notes in SUBMITTED_JOBS.txt. Training never reads
+  # n_flow_steps, so this affects only closed-loop planning.
+  n_flow_steps: 10
+  encoder:
+    _target_: stable_worldmodel.wm.dinov3_encoder.build_frozen_dinov3
+    weights_path: ${oc.env:DINOV3_WEIGHTS_PATH,null}
+    num_register_tokens: 4
+    reduction: meanpatch
+    freeze: true
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-fm-dino3-run1

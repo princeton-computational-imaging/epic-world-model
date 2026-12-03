@@ -1,0 +1,24 @@
+# @package _global_
+# Eval preset for the flow-matching VisualHumanoidMaze-Giant LE-WM checkpoint
+# with exploration-aware CEM (disagreement bonus). Flow steps and disagreement
+# weight match the antmaze FM eval defaults.
+#
+# Usage:
+#   python scripts/plan/eval_wm.py --config-name visual_humanoidmaze_giant \
+#       +experiment=visual_humanoidmaze_giant_fm_explore policy=<ckpt>
+
+defaults:
+  - override /objective: exploration
+  - _self_
+
+output:
+  filename: visual_humanoidmaze_giant_fm_explore_results_dw0.4_goalsteps25.txt
+
+# Exploration objective knobs (ExplorationCost). The original runs used
+# n_flow_steps: 10 (flow Euler steps); that is a model setting and is not
+# set by this preset.
+objective:
+  n_samples: 5
+  disagreement_weight: 0.4
+  disagreement_signal: final_var
+  normalize: zscore

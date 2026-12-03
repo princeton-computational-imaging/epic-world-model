@@ -1,0 +1,56 @@
+# @package _global_
+# LeWM-FM on RoboCasa NavigateKitchen (target split, FULL 12-D action)
+# — iMeanFlow predictor.
+#
+# Control arm for the nav-only A/B: byte-for-byte the same recipe as
+# lewm_robocasa_nav_kitchen_target_nav_imf (500 epochs, batch 448,
+# ckpt_epoch_interval 25) except the action space, which stays the full
+# 12-D dataset layout instead of the 3 mobile-base dims. Holding the
+# training length fixed isolates the effect of the reduced action
+# space; the original 100-epoch runs confound the two.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py \
+#       +experiment=lewm_robocasa_nav_kitchen_target_full_imf
+
+defaults:
+  - override /data: robocasa_nav_kitchen_target
+  - _self_
+
+predictor:
+  type: imf
+  p_mean: -0.4
+  p_std: 1.0
+  data_proportion: 0.5
+  norm_p: 1.0
+  norm_eps: 0.01
+  aux_v_weight: 1.0
+  use_adp_loss: false
+  dropout: 0.0
+  emb_dropout: 0.0
+
+# Explicit: the derived name (`${hydra:runtime.choices.data}_lewm_imf`)
+# would be `robocasa_nav_kitchen_target_lewm_imf`, which is what the
+# original 100-epoch run already used — same name, different recipe.
+output_model_name: robocasa_nav_kitchen_target_full_lewm_imf
+
+model:
+  # canonical 1-NFE iMeanFlow inference (per the lewm_fm.yaml note:
+  # 10 for flow, 1 for one-step predictors). Only affects rollout —
+  # training never reads n_flow_steps.
+  n_flow_steps: 1
+
+trainer:
+  # 500 * 127 batches/epoch = 63,500 optimizer steps, matching the
+  # visual_antmaze_giant reference (61,900); the original robocasa
+  # runs at 100 epochs only reached 12,700 steps.
+  max_epochs: 500
+
+# Checkpoints are 71 MB each; at the default epoch_interval=1 a
+# 500-epoch run would write 36 GB and blow the home quota. Save every
+# 25 epochs instead (final epoch is always force-saved).
+ckpt_epoch_interval: 25
+
+wandb:
+  config:
+    name: robocasa_nav_kitchen-target-full-imf-run1

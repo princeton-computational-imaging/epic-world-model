@@ -287,6 +287,56 @@ def test_load_pretrained_uses_hf_cache_without_downloading(tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# extra_args (dotted-key config overrides) — backs the eval_wm.py
+# `policy_overrides` plan-time wiring (e.g. +policy_overrides.n_flow_samples=5
+# to enable the exploration bonus, or +policy_overrides.n_flow_steps=5 to
+# cheapen fm flow integration): the loaded config.json is patched before
+# hydra.instantiate builds the model.
+# ---------------------------------------------------------------------------
+
+
+def test_load_pretrained_extra_args_overrides_top_level(tmp_path):
+    """A top-level extra_args key patches config.json before instantiate."""
+    _make_checkpoint(tmp_path, 'run1', TinyModel())
+    with patch('hydra.utils.instantiate') as mock_inst:
+        mock_inst.return_value = TinyModel()
+        load_pretrained(
+            'run1/weights.pt',
+            cache_dir=tmp_path,
+            extra_args={'out_features': 7},
+        )
+    passed_config = mock_inst.call_args[0][0]
+    assert passed_config['out_features'] == 7
+    # untouched keys survive
+    assert passed_config['_target_'] == TINY_CONFIG['_target_']
+    assert passed_config['in_features'] == 4
+
+
+def test_load_pretrained_extra_args_none_is_noop(tmp_path):
+    """extra_args=None (the default) leaves the config unchanged."""
+    _make_checkpoint(tmp_path, 'run1', TinyModel())
+    with patch('hydra.utils.instantiate') as mock_inst:
+        mock_inst.return_value = TinyModel()
+        load_pretrained('run1/weights.pt', cache_dir=tmp_path)
+    passed_config = mock_inst.call_args[0][0]
+    assert passed_config == TINY_CONFIG
+
+
+def test_load_pretrained_extra_args_creates_nested_key(tmp_path):
+    """A dotted extra_args key sets/creates a nested config entry."""
+    _make_checkpoint(tmp_path, 'run1', TinyModel())
+    with patch('hydra.utils.instantiate') as mock_inst:
+        mock_inst.return_value = TinyModel()
+        load_pretrained(
+            'run1/weights.pt',
+            cache_dir=tmp_path,
+            extra_args={'nested.depth': 3},
+        )
+    passed_config = mock_inst.call_args[0][0]
+    assert passed_config['nested'] == {'depth': 3}
+
+
+# ---------------------------------------------------------------------------
 # Round-trip integration
 # ---------------------------------------------------------------------------
 

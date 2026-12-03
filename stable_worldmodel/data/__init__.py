@@ -2,6 +2,7 @@ from .utils import *  # noqa: F403
 from .dataset import *  # noqa: F403
 from .normalization import (
     IdentityScaler,
+    OneHotEncoder,
     PercentileScaler,
     ZScoreScaler,
     get_scaler,
@@ -61,6 +62,7 @@ __all__ = [
     'LanceDataset',
     'LanceWriter',
     'LeRobotAdapter',
+    'OneHotEncoder',
     'PercentileScaler',
     'ReplayBuffer',
     'WRITE_MODES',

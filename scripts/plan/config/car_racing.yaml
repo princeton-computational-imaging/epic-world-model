@@ -1,0 +1,61 @@
+defaults:
+  - launcher: local
+  - solver: cem
+  - objective: goal_mse
+  - _self_
+
+world:
+  env_name: swm/CarRacing-v0
+  num_envs: ${eval.num_eval}
+  max_episode_steps: ??? # set at runtime in eval_wm.py
+  goal_conditioned: false
+  # Forwarded to `CarRacingEnv.__init__` via `gym.make`. Determines how
+  # close (in track units) the car must get to the dataset goal xy for
+  # `step()` to flag a success. Tighter than the default 5.0 — matches
+  # roughly one car length and rules out near-misses.
+  goal_radius: 1.0
+
+dataset:
+  stats: ${eval.dataset_name}
+  keys_to_cache:
+    - action
+    - proprio
+
+seed: 42
+policy: random # ckpt name or random
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  action_block: 5
+
+# evaluation from dataset (replay heuristic trajectories)
+eval:
+  num_eval: 50
+  goal_offset_steps: 25
+  eval_budget: 50
+  img_size: 96
+  dataset_name: car_racing/heuristic_val_v0/combined.h5
+  callables:
+    # CarRacing has no maze layout, but the track shape depends on the
+    # env's reset seed. Re-set the car body state to the dataset's start
+    # frame.
+    - method: set_state_from_proprio
+      args:
+        proprio:
+          value: proprio
+    # Plant the goal xy from the dataset row `goal_offset_steps` ahead so
+    # `step()` flags `terminated` once the policy gets within
+    # `CarRacingEnv._goal_radius` units. This makes CarRacing eval
+    # comparable to the other goal-conditioned envs.
+    - method: set_goal_from_proprio
+      args:
+        goal_proprio:
+          value: goal_proprio
+
+output:
+  filename: car_racing_results.txt
+
+decoder:
+  checkpoint: null        # path or HF id of trained decoder
+  n_visualized_samples: 1 # >1 only meaningful for LeWM_FM

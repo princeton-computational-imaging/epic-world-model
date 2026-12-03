@@ -1,0 +1,21 @@
+# @package _global_
+# GCBC on visual_pointmaze_giant.
+#
+# Usage:
+#   python scripts/train/gcbc.py +experiment=gcbc_visual_pointmaze_giant
+
+defaults:
+  - override /data: visual_pointmaze_giant
+  - _self_
+
+wm:
+  action_dim: 2
+
+# gcbc.yaml's _self_ pins data.dataset.frameskip back to 1 after the data
+# group; dev trained with frameskip 5 (5-step action chunks), so restore it
+# here (experiment merges last).
+data:
+  dataset:
+    frameskip: 5
+
+output_model_name: visual_pointmaze_giant_gcbc

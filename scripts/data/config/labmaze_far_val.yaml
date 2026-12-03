@@ -1,0 +1,23 @@
+# Train-time validation set for ``swm/LabMaze-Large-Far-Gradient-v0``.
+# Inherits the train collection config and overrides the seed / size /
+# dataset name so the val mazes are drawn from a disjoint slice of the
+# ``maze.seed`` space (training uses seed 3072, this uses 4096).
+#
+# Distinct from ``labmaze_val.yaml``, which collects 100 episodes on
+# the smaller ``swm/LabMaze-v0`` for planning-eval replay.
+#
+# Usage:
+#   python scripts/data/collect_labmaze.py --config-name labmaze_far_val
+#
+# Output:
+#   ``$STABLEWM_HOME/datasets/labmaze/bfs_large_far_gradient_v0_val/``
+# Merge shards afterwards with ``swm merge``.
+
+defaults:
+  - labmaze
+  - _self_
+
+dataset_name: labmaze/bfs_large_far_gradient_v0_val
+seed: 4096
+num_traj: 5000
+num_shards: 2

@@ -1,0 +1,23 @@
+# @package _global_
+# LeWM on swm/CarRacing-v0 — drifting predictor.
+# Heuristic-v1 dataset.
+#
+# Usage:
+#   python scripts/train/lewm_fm.py +experiment=lewm_car_racing_drift_v1
+
+defaults:
+  - override /data: car_racing_v1
+  - _self_
+
+output_model_name: car_racing_lewm_drift_v1
+
+predictor:
+  type: drift
+  taus: [0.02, 0.05, 0.2]
+
+wandb:
+  enabled: true
+  config:
+    entity: ${oc.env:WANDB_ENTITY,null}
+    project: wm_planning
+    name: car_racing-drift-v1-run1

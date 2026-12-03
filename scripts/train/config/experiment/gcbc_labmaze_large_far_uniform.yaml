@@ -1,0 +1,14 @@
+# @package _global_
+# GCBC on labmaze_large_far_uniform.
+#
+# Usage:
+#   python scripts/train/gcbc.py +experiment=gcbc_labmaze_large_far_uniform
+
+defaults:
+  - override /data: labmaze_large_far_uniform
+  - _self_
+
+wm:
+  action_dim: 5
+
+output_model_name: labmaze_large_far_uniform_gcbc

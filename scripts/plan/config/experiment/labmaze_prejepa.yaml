@@ -1,0 +1,9 @@
+# @package _global_
+# Eval preset for PREJEPA on labmaze.
+#
+# Usage:
+#   python scripts/plan/eval_ff.py --config-name labmaze \
+#       +experiment=labmaze_prejepa policy=<ckpt>
+
+output:
+  filename: labmaze_prejepa_results.txt

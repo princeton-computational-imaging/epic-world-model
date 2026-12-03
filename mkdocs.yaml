@@ -21,9 +21,12 @@ nav:
   - baselines.md
   - Environments:
       - envs/pusht.md
+      - envs/car_racing.md
+      - envs/labmaze.md
       - envs/dmc.md
       - envs/ogb.md
       - envs/tworoom.md
+      - envs/piecewise.md
       - envs/gymnasium_robotics.md
       - envs/gymnasium_control.md
       - envs/craftax.md
@@ -31,6 +34,7 @@ nav:
   - Guides:
       - guides/checkpoints.md
       - guides/online_learning.md
+      - guides/robocasa.md
   - cli.md
   - Tutorial:
       - tutorial/collect_data.md

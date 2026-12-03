@@ -3,13 +3,12 @@ name = "stable-worldmodel"
 version = "0.1.1"
 description = "World Model Research Made Simple"
 readme="README.md"
-license="MIT"
+license="Apache-2.0 AND MIT"
 authors = [{name = "Lucas Maes"}, {name = "Quentin Le Lidec"}, {name = "Randall Balestriero"}]
 maintainers = [{name = "Lucas Maes", email = "lucas_maes@brown.edu"}]
 urls = {Homepage = "http://github.com/galilai-group/stable-worldmodel"}
 classifiers = [
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
 ]
 requires-python = ">=3.10"
@@ -36,10 +35,17 @@ swm = "stable_worldmodel.cli:app"
 
 [project.optional-dependencies]
 train = [
-    "transformers>=4.50.0",
+    # Upper bound: later releases rename the ViT attention weights, so
+    # checkpoints saved with <=5.7 fail to load (missing q_proj/k_proj keys).
+    "transformers>=4.50.0,<5.8",
     "stable-pretraining>=0.1.7",
     "hydra-submitit-launcher",
     "wandb",
+    # Resolution floor, not a direct import: stable-pretraining needs a
+    # modern `datasets` but leaves it unbounded; without this floor uv
+    # resolves datasets==1.1.1, which breaks on pyarrow>=21
+    # (pa.PyExtensionType removed).
+    "datasets>=2.14",
 ]
 
 env = [
@@ -47,6 +53,7 @@ env = [
     "pymunk",
     "shapely",
     "ogbench",
+    "labmaze",
     "minigrid",
     "gymnasium[all]",
     "gymnasium-robotics",

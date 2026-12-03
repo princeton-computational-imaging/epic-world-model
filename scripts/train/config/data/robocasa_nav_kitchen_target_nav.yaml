@@ -1,0 +1,12 @@
+# Nav-only variant of robocasa_nav_kitchen_target: restricts the
+# loaded action to dims 7,8,9 (mobile base forward/side/yaw).
+# swm/RoboCasaNavigateKitchen-v0 zeroes the arm/torso dims and forces
+# the mode flag at eval time (nav_only=True), so training on the full
+# 12-D action is a train/eval mismatch and needlessly inflates the
+# CEM search space 4x (12-D vs 3-D).
+defaults:
+  - robocasa_nav_kitchen_target
+  - _self_
+
+dataset:
+  action_dims: [7, 8, 9]
