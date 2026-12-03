@@ -78,7 +78,9 @@ This downloads about 23 GB.
   licence on its model page and run `hf auth login` once before training or
   evaluating. On nodes without internet access, set `DINOV3_WEIGHTS_PATH` to
   a local copy instead (a `save_pretrained` directory or Meta's original
-  `.pth`).
+  `.pth`). The frozen backbone is never written into checkpoints: they hold
+  only the trained modules, and the backbone is restored from the pretrained
+  weights when a checkpoint is loaded.
 
 ## Running
 

@@ -104,8 +104,26 @@ sampled futures by `objective.n_samples`.
 
 ## Checkpoints and datasets
 
-Pretrained checkpoints of our models and the datasets for the new tasks will
-be released separately; links will be added here.
+Pretrained checkpoints of our models (iMeanFlow and flow matching, one per
+task) are on Hugging Face at
+[`pci-lab/epic-world-model`](https://huggingface.co/pci-lab/epic-world-model).
+Download them into the checkpoint folder and pass the subfolder as `policy`:
+
+```bash
+hf download pci-lab/epic-world-model \
+    --local-dir ~/.stable_worldmodel/checkpoints/epic-world-model
+
+python scripts/plan/eval_wm.py --config-name visual_pointmaze_giant \
+    +experiment=visual_pointmaze_giant_imf_explore \
+    policy=epic-world-model/visual_pointmaze_giant_imf
+```
+
+The model card lists every checkpoint with its evaluation config. The
+RoboCasa checkpoints do not contain the DINOv3 encoder; it is downloaded from
+Meta's repository as described above.
+
+The datasets for the new tasks will be released separately; links will be
+added here.
 
 ## Tests
 

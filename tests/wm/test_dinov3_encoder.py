@@ -140,3 +140,43 @@ def test_register_token_mismatch_raises(weights, tmp_path):
         FrozenDINOv3Encoder(
             weights_path=str(tmp_path / 'hf'), num_register_tokens=0
         )
+
+
+class _Wrapper(torch.nn.Module):
+    def __init__(self, encoder):
+        super().__init__()
+        self.encoder = encoder
+        self.head = torch.nn.Linear(H, 4)
+
+
+def test_frozen_backbone_is_left_out_of_state_dict(weights):
+    model = _Wrapper(FrozenDINOv3Encoder(weights_path=weights))
+    assert set(model.state_dict()) == {'head.weight', 'head.bias'}
+    assert FrozenDINOv3Encoder(weights_path=weights).state_dict() == {}
+
+
+def test_checkpoint_without_backbone_loads_strictly(weights):
+    src = _Wrapper(FrozenDINOv3Encoder(weights_path=weights))
+    dst = _Wrapper(FrozenDINOv3Encoder(weights_path=weights))
+    before = {k: v.clone() for k, v in dst.encoder.model.state_dict().items()}
+    dst.load_state_dict(src.state_dict())
+    torch.testing.assert_close(dst.head.weight, src.head.weight)
+    for k, v in dst.encoder.model.state_dict().items():
+        torch.testing.assert_close(v, before[k])
+
+
+def test_checkpoint_with_backbone_still_loads(weights):
+    src = _Wrapper(FrozenDINOv3Encoder(weights_path=weights))
+    full = dict(src.state_dict())
+    for k, v in src.encoder.model.state_dict().items():
+        full['encoder.model.' + k] = torch.zeros_like(v)
+    dst = _Wrapper(FrozenDINOv3Encoder(weights_path=weights))
+    dst.load_state_dict(full)
+    assert all(not v.any() for v in dst.encoder.model.state_dict().values())
+
+
+def test_unfrozen_encoder_keeps_backbone_in_state_dict(weights):
+    enc = FrozenDINOv3Encoder(weights_path=weights, freeze=False)
+    assert any(k.startswith('model.') for k in enc.state_dict())
+    with pytest.raises(RuntimeError):
+        enc.load_state_dict({})

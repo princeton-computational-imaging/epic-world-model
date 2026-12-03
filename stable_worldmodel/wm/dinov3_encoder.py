@@ -25,6 +25,14 @@ storage_tokens -> register_tokens; RoPE inv_freq recomputed by HF), with zero
 missing or unexpected keys. The result is bit-identical to the Hugging Face
 release.
 
+Checkpoints
+-----------
+The DINOv3 licence does not allow us to redistribute the backbone, so a frozen
+encoder keeps it out of ``state_dict()``: checkpoints written with this code
+hold only the trained modules, and ``load_state_dict`` restores the backbone
+from the pretrained weights loaded at construction. Checkpoints that do
+contain the backbone still load unchanged.
+
 Token layout of DINOv3ViTModel.last_hidden_state (transformers 5.5.3):
     index 0            -> CLS token
     index 1..1+R       -> R register tokens (R = num_register_tokens = 4)
@@ -33,7 +41,7 @@ meanpatch = last_hidden_state[:, 1+R:, :].mean(dim=1)  (matches the diagnostic).
 """
 
 import os
-from collections import namedtuple
+from collections import OrderedDict, namedtuple
 
 import torch
 from loguru import logger as logging
@@ -64,7 +72,7 @@ def _load_dinov3_vits16(
     from transformers import DINOv3ViTConfig, DINOv3ViTModel
 
     if not (weights_path and os.path.exists(weights_path)):
-        if weights_path:
+        if weights_path and weights_path != HF_MODEL_ID:
             logging.warning(
                 f'DINOv3 weights not found at {weights_path}; '
                 f'loading {HF_MODEL_ID} from the Hugging Face Hub instead.'
@@ -183,6 +191,30 @@ class FrozenDINOv3Encoder(nn.Module):
         if self.freeze:
             self.model.eval()
         return self
+
+    def state_dict(self, *args, destination=None, prefix='', keep_vars=False):
+        """Leave the frozen pretrained backbone out of checkpoints."""
+        if not self.freeze:
+            return super().state_dict(
+                *args,
+                destination=destination,
+                prefix=prefix,
+                keep_vars=keep_vars,
+            )
+        if destination is None:
+            destination = OrderedDict()
+            destination._metadata = OrderedDict()
+        return destination
+
+    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
+        # A checkpoint without the backbone keeps the pretrained weights
+        # loaded at construction: hand them to the child module so strict
+        # loading still succeeds.
+        backbone = prefix + 'model.'
+        if self.freeze and not any(k.startswith(backbone) for k in state_dict):
+            for key, value in self.model.state_dict().items():
+                state_dict[backbone + key] = value
+        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)
 
     def _reduce(self, last_hidden_state):
         # [CLS, register x R, patches...] -> mean over patch tokens.
