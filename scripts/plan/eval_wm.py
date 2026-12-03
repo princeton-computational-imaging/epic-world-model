@@ -164,6 +164,32 @@ def _flatten_dotted(d: dict, prefix: str = '') -> dict:
     return out
 
 
+def build_cost_evaluator(model, objective):
+    """Compose ``model`` and ``objective`` into the solver's cost object.
+
+    An objective that scores ``n_samples`` > 1 stochastic draws per
+    candidate (``objective=exploration``) needs the rollout to fold the
+    same number of draws into the sample axis. When the model does not
+    already do so, the draws are requested through
+    ``ExploringCostEvaluator``, which takes the count from the objective.
+    A model that folds its own draws (``+policy_overrides.n_flow_samples``)
+    must use the same count as the objective.
+    """
+    n_samples = int(getattr(objective, 'n_samples', 1) or 1)
+    model_samples = int(getattr(model, 'n_flow_samples', 1) or 1)
+    if n_samples > 1 and model_samples == 1:
+        return swm.planning.ExploringCostEvaluator(model, objective=objective)
+    if n_samples > 1 and model_samples != n_samples:
+        raise ValueError(
+            f'objective.n_samples={n_samples} disagrees with the '
+            f"model's n_flow_samples={model_samples}: both count the "
+            'noise draws per action candidate. Drop '
+            '`policy_overrides.n_flow_samples` or set it to the same '
+            'value.'
+        )
+    return swm.planning.ShootingCostEvaluator(model, objective)
+
+
 def wire_objective_scalers(objective, process: dict) -> int:
     """Hand the fitted scalers to objective terms that need metric units.
 
@@ -422,7 +448,7 @@ def run(cfg: DictConfig):
         # e.g. objective=goal_mse_basepose: BasePoseCost un-normalizes
         # proprio/action with the scalers fitted above.
         wire_objective_scalers(objective, process)
-        cost = swm.planning.ShootingCostEvaluator(model, objective)
+        cost = build_cost_evaluator(model, objective)
         solver = hydra.utils.instantiate(cfg.solver, cost=cost)
         # Wire the runtime cost into any LatentAnalysisCallback declared
         # by the solver config (e.g. solver=cem_latent_analysis) so its

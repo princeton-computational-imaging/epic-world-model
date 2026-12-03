@@ -250,3 +250,55 @@ def test_episode_col(eval_wm):
     assert eval_wm.episode_col(_DS(['episode_idx', 'x'])) == 'episode_idx'
     assert eval_wm.episode_col(_DS(['x'], ['episode_idx'])) == 'episode_idx'
     assert eval_wm.episode_col(_DS(['ep_idx'])) == 'ep_idx'
+
+
+###########################
+## Cost evaluator choice ##
+###########################
+
+
+class _FakeStochasticModel:
+    def __init__(self, n_flow_samples=1):
+        self.n_flow_samples = n_flow_samples
+
+
+def test_build_cost_evaluator_folds_exploration_draws(eval_wm):
+    from stable_worldmodel.planning import (
+        ExplorationCost,
+        ExploringCostEvaluator,
+    )
+
+    objective = ExplorationCost(n_samples=5, disagreement_weight=0.5)
+    cost = eval_wm.build_cost_evaluator(_FakeStochasticModel(), objective)
+    assert isinstance(cost, ExploringCostEvaluator)
+    assert cost.n_samples == 5
+    assert cost.objective is objective
+
+
+def test_build_cost_evaluator_keeps_plain_path(eval_wm):
+    from stable_worldmodel.planning import (
+        ExplorationCost,
+        ExploringCostEvaluator,
+        GoalMSE,
+        ShootingCostEvaluator,
+    )
+
+    for model, objective in [
+        (_FakeStochasticModel(), GoalMSE()),
+        (_FakeStochasticModel(), ExplorationCost(n_samples=1)),
+        # the model already folds the same number of draws itself
+        (_FakeStochasticModel(5), ExplorationCost(n_samples=5)),
+        (object(), GoalMSE()),
+    ]:
+        cost = eval_wm.build_cost_evaluator(model, objective)
+        assert type(cost) is ShootingCostEvaluator
+        assert not isinstance(cost, ExploringCostEvaluator)
+
+
+def test_build_cost_evaluator_rejects_mismatched_draws(eval_wm):
+    from stable_worldmodel.planning import ExplorationCost
+
+    with pytest.raises(ValueError, match='n_flow_samples'):
+        eval_wm.build_cost_evaluator(
+            _FakeStochasticModel(3), ExplorationCost(n_samples=5)
+        )

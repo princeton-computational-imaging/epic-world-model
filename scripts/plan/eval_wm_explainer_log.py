@@ -70,6 +70,7 @@ import hydra
 import numpy as np
 import torch
 from eval_wm import (
+    build_cost_evaluator,
     episode_col,
     get_dataset,
     get_episodes_length,
@@ -424,7 +425,7 @@ def run(cfg: DictConfig):
         cfg.objective.capture_analysis = True
     objective = hydra.utils.instantiate(cfg.objective)
     wire_objective_scalers(objective, process)
-    cost = swm.planning.ShootingCostEvaluator(model, objective)
+    cost = build_cost_evaluator(model, objective)
     solver = hydra.utils.instantiate(cfg.solver, cost=cost)
 
     n_iters = int(cfg.solver.n_steps)

@@ -12,11 +12,11 @@
 # construction time (unbiased variance over a single draw is NaN);
 # 'pairwise_dist' with n_samples=1 is accepted but identically zero.
 #
-# The rollout must fold the same K draws into the sample axis: either
-# wrap the model in planning.ExploringCostEvaluator (it derives its
-# fold from this objective's n_samples) or set the model's
-# n_flow_samples to the same value as n_samples below when using the
-# plain ShootingCostEvaluator (the eval_wm.py path).
+# The rollout must fold the same K draws into the sample axis.
+# eval_wm.py does this automatically: with n_samples > 1 it scores the
+# model through planning.ExploringCostEvaluator, which takes its fold
+# from n_samples below. Setting the model's own n_flow_samples
+# (+policy_overrides.n_flow_samples=K) to the same value is equivalent.
 _target_: stable_worldmodel.planning.ExplorationCost
 n_samples: 1
 disagreement_weight: 0.0
