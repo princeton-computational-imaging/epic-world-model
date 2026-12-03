@@ -98,6 +98,25 @@ MUJOCO_GL=egl PYOPENGL_PLATFORM=egl python \
 `load_pretrained` rejects a folder that holds more than one `.pt`, so name
 the checkpoint file explicitly (`policy=<name>/weights_epoch_<N>.pt`).
 
+To evaluate the released DINOv3 checkpoints with exploration-driven
+planning, use the base-only config `robocasa_nav_kitchen_nav` (these models
+were trained on the 3-D mobile-base action) with the matching preset, and
+choose the start pose on the command line:
+
+```bash
+MUJOCO_GL=egl PYOPENGL_PLATFORM=egl python scripts/plan/eval_wm.py \
+    --config-name robocasa_nav_kitchen_nav \
+    +experiment=robocasa_nav_kitchen_imf_dino3_explore \
+    policy=epic-world-model/robocasa_nav_kitchen_imf_dino3 \
+    world.start_distance=1.0 world.start_yaw_offset=90 \
+    eval.eval_budget=125
+```
+
+`robocasa_nav_kitchen_fm_dino3_explore` is the preset for the flow-matching
+checkpoint. To plan without the exploration bonus, leave the preset out and
+pass `world.num_envs=1 plan_config.horizon=20 plan_config.receding_horizon=20`
+instead; the config then uses its default goal-distance objective.
+
 ## Splits
 
 `create_env(..., split=...)` controls the kitchen scene pool and the object

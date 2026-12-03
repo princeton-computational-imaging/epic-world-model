@@ -1,0 +1,49 @@
+# @package _global_
+# Eval preset for the flow-matching RoboCasa NavigateKitchen checkpoint with
+# the frozen DINOv3 encoder (`robocasa_nav_kitchen_fm_dino3`), planned with
+# the exploration objective (GoalMSE minus a disagreement bonus over K
+# sampled futures).
+#
+# Use it with the base-only config `robocasa_nav_kitchen_nav`: the DINOv3
+# checkpoints were trained on the 3-D mobile-base action (dims 7, 8, 9).
+#
+# The start pose is not set here; choose it on the command line with the
+# `world.start_distance`, `world.start_yaw_offset` and
+# `world.occlusion_target` keys documented in `robocasa_nav_kitchen.yaml`.
+# For example, 1.5 m from the goal on the docking ray:
+#
+#   python scripts/plan/eval_wm.py --config-name robocasa_nav_kitchen_nav \
+#       +experiment=robocasa_nav_kitchen_fm_dino3_explore \
+#       policy=epic-world-model/robocasa_nav_kitchen_fm_dino3 \
+#       world.start_distance=1.5
+#
+# Requires the robocasa environment; see docs/guides/robocasa.md.
+
+defaults:
+  - override /objective: exploration
+  - _self_
+
+output:
+  filename: robocasa_nav_kitchen_fm_dino3_explore_results.txt
+
+world:
+  # One env, so each episode's seed maps to the same start for every model.
+  num_envs: 1
+
+# Plan the full 100-step lookahead (20 blocks of 5 env steps) and execute it
+# before replanning.
+plan_config:
+  horizon: 20
+  receding_horizon: 20
+
+# The checkpoint integrates the flow in 10 Euler steps; planning with the
+# K-sample exploration objective uses 5 to keep a CEM solve affordable.
+policy_overrides:
+  n_flow_steps: 5
+
+# Exploration objective knobs (ExplorationCost).
+objective:
+  n_samples: 5
+  disagreement_weight: 0.08
+  disagreement_signal: pairwise_dist
+  normalize: zscore
