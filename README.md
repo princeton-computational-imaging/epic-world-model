@@ -138,7 +138,7 @@ task) are on Hugging Face at
 Download them into the checkpoint folder and pass the subfolder as `policy`:
 
 ```bash
-hf download pci-lab/epic-world-model \
+hf download pci-lab/epic-world-model --exclude "assets/*" \
     --local-dir ~/.stable_worldmodel/checkpoints/epic-world-model
 
 python scripts/plan/eval_wm.py --config-name visual_pointmaze_giant \
