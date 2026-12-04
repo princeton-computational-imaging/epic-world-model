@@ -60,7 +60,7 @@ straight into the dataset folder:
 
 ```bash
 hf download pci-lab/epic-world-model --repo-type dataset \
-    --local-dir ~/.stable_worldmodel/datasets
+    --exclude "preview/*" --local-dir ~/.stable_worldmodel/datasets
 ```
 
 Visual AntMaze Giant and Visual Scene use the datasets published by
